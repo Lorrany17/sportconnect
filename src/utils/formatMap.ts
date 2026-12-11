@@ -663,8 +663,3 @@ export function getGoogleMapsEmbedUrl(locationInput?: string | null): {
     externalUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(raw)}`,
   };
 }
-
-
-
-
-
