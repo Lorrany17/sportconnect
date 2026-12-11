@@ -10,7 +10,7 @@ import {
   computeFutsalPlayerDiscipline,
   formatFutsalPeriodShort,
 } from "@/types/futsal";
-import { formatPhaseName } from "@/utils/formatMap";
+import { formatMatchPhase, formatCategoryOrModalityType } from "@/lib/labels";
 
 interface FutsalPrintSheetProps {
   tournament?: Tournament | null;
@@ -47,7 +47,7 @@ export default function FutsalPrintSheet({
     "";
   const phaseLabel = match.group_name
     ? `Fase de Grupos • ${match.group_name}`
-    : formatPhaseName(match.phase || "Eliminatória");
+    : formatMatchPhase(match.phase || "Eliminatória");
 
   const formattedDate = (() => {
     const raw = tournament?.start_date;
@@ -57,7 +57,7 @@ export default function FutsalPrintSheet({
   })();
 
   const venue = futsalData.officials.venue || tournament?.location || "";
-  const category = tournament?.gender_category || "Livre";
+  const category = formatCategoryOrModalityType(tournament?.gender_category || "Livre");
   const foulSlots = Array.from({ length: Math.max(5, rules.foulLimit) }, (_, i) => i + 1);
   const goalSlots = Array.from({ length: TOTAL_GOAL_SLOTS }, (_, i) => i + 1);
 

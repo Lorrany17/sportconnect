@@ -24,6 +24,7 @@ import { useTournament } from "@/context/TournamentContext";
 import { useAuth } from "@/context/AuthProvider";
 import AuthModal from "@/components/AuthModal";
 import { extractModalityFormat } from "@/components/CreateTournamentForm";
+import { formatSportName } from "@/lib/labels";
 
 interface TeamRegistrationProps {
   teams: Team[];
@@ -442,7 +443,7 @@ export default function TeamRegistration({
                 ? "bg-emerald-950/95 text-emerald-400 border-emerald-500/30"
                 : toast.type === "error"
                 ? "bg-red-950/95 text-red-400 border-red-500/30"
-                : "bg-[#e6ddca]/95 dark:bg-neutral-900/95 text-[#3b342e] dark:text-neutral-300 border-[#d8ccb4] dark:border-neutral-700/60"
+                : "bg-surface/95 text-primary border-subtle"
             }`}
           >
             {toast.type === "success" && <Sparkles className="h-5 w-5 text-emerald-400" />}
@@ -464,7 +465,7 @@ export default function TeamRegistration({
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded bg-brand-electric/15 text-brand-electric-light border border-brand-electric/30">
-              Modalidade: {currentSportType}
+              Modalidade: {formatSportName(currentSportType)}
             </span>
             {isAuthenticated ? (
               <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded">

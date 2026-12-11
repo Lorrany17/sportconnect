@@ -72,9 +72,9 @@ export default function AtualizarSenhaPage() {
 
   if (loading || (checkingToken && !recoveryReady && !isRecoveringPassword)) {
     return (
-      <div className="min-h-screen bg-[#0f0f0f] flex flex-col items-center justify-center p-4 text-zinc-300 gap-3">
+      <div className="min-h-screen bg-canvas flex flex-col items-center justify-center p-4 text-secondary gap-3">
         <Loader2 className="h-6 w-6 animate-spin text-[#00a2ff]" />
-        <span className="text-xs font-semibold uppercase tracking-widest text-zinc-400">
+        <span className="text-xs font-semibold uppercase tracking-widest text-muted">
           Validando link de recuperação...
         </span>
       </div>
@@ -86,13 +86,13 @@ export default function AtualizarSenhaPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0f0f0f] flex flex-col items-center justify-center p-4 text-[#e4e4e7]">
-      <div className="bg-[#1e1e1e] border border-[#27272a] rounded-2xl max-w-md w-full p-6 sm:p-8 text-center space-y-4 shadow-2xl">
+    <div className="min-h-screen bg-canvas flex flex-col items-center justify-center p-4 text-primary">
+      <div className="bg-surface border border-subtle rounded-2xl max-w-md w-full p-6 sm:p-8 text-center space-y-4 shadow-2xl">
         <div className="w-12 h-12 rounded-2xl bg-[#00a2ff]/10 border border-[#00a2ff]/30 text-[#00a2ff] flex items-center justify-center mx-auto">
           <KeyRound className="h-6 w-6" />
         </div>
-        <h1 className="text-xl font-black text-white">Link inválido ou expirado</h1>
-        <p className="text-xs text-zinc-400 leading-relaxed">
+        <h1 className="text-xl font-black text-primary">Link inválido ou expirado</h1>
+        <p className="text-xs text-muted leading-relaxed">
           Não foi possível validar sua sessão de recuperação de senha. Solicite um novo link na tela de login.
         </p>
         <Link

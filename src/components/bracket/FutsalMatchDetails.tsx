@@ -66,42 +66,66 @@ export default function FutsalMatchDetails({
     <div className="space-y-4">
       {/* Tempo Regulamentar e Pênaltis */}
       <div className="space-y-2">
-        <div className="bg-[#18181c] border border-zinc-800 rounded-xl p-3.5 flex items-center justify-between">
+        <div className="bg-zinc-50 dark:bg-[#18181c] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3.5 flex items-center justify-between">
           <div>
-            <span className="text-xs font-bold text-zinc-200 block">
+            <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 block">
               Tempo Regulamentar
             </span>
-            <span className="text-[11px] text-zinc-400">
+            <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
               Placar de gols • Período atual: {formatFutsalPeriodShort(futsal.currentPeriod)}
             </span>
           </div>
-          <div className="flex items-center gap-2 font-mono text-sm font-black px-3 py-1 rounded-lg bg-zinc-900 border border-zinc-800">
-            <span className={score1 > score2 ? "text-emerald-400" : "text-zinc-300"}>
+          <div className="flex items-center gap-2 font-mono text-sm font-black px-3 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+            <span
+              className={
+                score1 > score2
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-zinc-700 dark:text-zinc-300"
+              }
+            >
               {score1}
             </span>
-            <span className="text-zinc-600">-</span>
-            <span className={score2 > score1 ? "text-emerald-400" : "text-zinc-300"}>
+            <span className="text-zinc-400 dark:text-zinc-600">-</span>
+            <span
+              className={
+                score2 > score1
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-zinc-700 dark:text-zinc-300"
+              }
+            >
               {score2}
             </span>
           </div>
         </div>
 
         {penA !== null && penB !== null && (penA > 0 || penB > 0) && (
-          <div className="border border-amber-500/30 bg-amber-500/5 rounded-xl p-3.5 flex items-center justify-between">
+          <div className="border border-amber-500/30 bg-amber-500/5 dark:bg-[#18181c] rounded-xl p-3.5 flex items-center justify-between">
             <div>
-              <span className="text-xs font-bold text-amber-300 block">
+              <span className="text-xs font-bold text-amber-600 dark:text-amber-300 block">
                 Disputa de Pênaltis
               </span>
-              <span className="text-[11px] text-zinc-400">
+              <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
                 Vencedor nos pênaltis: {penA > penB ? team1Name : team2Name}
               </span>
             </div>
-            <div className="flex items-center gap-2 font-mono text-sm font-black px-3 py-1 rounded-lg bg-zinc-900 border border-zinc-800">
-              <span className={penA > penB ? "text-emerald-400" : "text-zinc-300"}>
+            <div className="flex items-center gap-2 font-mono text-sm font-black px-3 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+              <span
+                className={
+                  penA > penB
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : "text-zinc-700 dark:text-zinc-300"
+                }
+              >
                 {penA}
               </span>
-              <span className="text-zinc-600">-</span>
-              <span className={penB > penA ? "text-emerald-400" : "text-zinc-300"}>
+              <span className="text-zinc-400 dark:text-zinc-600">-</span>
+              <span
+                className={
+                  penB > penA
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : "text-zinc-700 dark:text-zinc-300"
+                }
+              >
                 {penB}
               </span>
             </div>
@@ -110,12 +134,12 @@ export default function FutsalMatchDetails({
       </div>
 
       {!hasAnyTechnicalData ? (
-        <div className="bg-[#18181c] border border-dashed border-zinc-800 rounded-2xl p-6 text-center text-xs text-zinc-500 flex flex-col items-center justify-center gap-2">
-          <Clock className="w-6 h-6 text-zinc-600" />
-          <p className="font-semibold text-zinc-400">
+        <div className="bg-zinc-50 dark:bg-[#18181c] border border-dashed border-zinc-300 dark:border-zinc-800 rounded-2xl p-6 text-center text-xs text-zinc-500 flex flex-col items-center justify-center gap-2">
+          <Clock className="w-6 h-6 text-zinc-400 dark:text-zinc-600" />
+          <p className="font-semibold text-zinc-700 dark:text-zinc-400">
             Nenhum evento técnico de Futsal registrado ainda.
           </p>
-          <p className="text-[11px] text-zinc-600">
+          <p className="text-[11px] text-zinc-500 dark:text-zinc-600">
             Gols, artilheiros, cartões, faltas acumulativas e pedidos de tempo aparecerão aqui em tempo real.
           </p>
         </div>
@@ -123,18 +147,18 @@ export default function FutsalMatchDetails({
         <>
           {/* Gols e Artilheiros */}
           {(goalsA.length > 0 || goalsB.length > 0) && (
-            <div className="bg-[#18181c] border border-zinc-800 rounded-xl p-3.5 space-y-2.5">
-              <h5 className="text-[11px] font-black uppercase tracking-wider text-emerald-400">
+            <div className="bg-zinc-50 dark:bg-[#18181c] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3.5 space-y-2.5">
+              <h5 className="text-[11px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                 ⚽ Gols e Artilheiros
               </h5>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
                   { name: team1Name, goals: goalsA, accent: "text-[#00a2ff]" },
-                  { name: team2Name, goals: goalsB, accent: "text-amber-400" },
+                  { name: team2Name, goals: goalsB, accent: "text-amber-600 dark:text-amber-400" },
                 ].map((col, idx) => (
                   <div
                     key={`gcol-${idx}`}
-                    className="bg-zinc-900/60 border border-zinc-800/80 rounded-lg p-2.5 space-y-1.5"
+                    className="bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800/80 rounded-lg p-2.5 space-y-1.5"
                   >
                     <div className={`text-[11px] font-black truncate ${col.accent}`}>
                       {col.name} ({col.goals.length})
@@ -146,7 +170,7 @@ export default function FutsalMatchDetails({
                         {col.goals.map((g) => (
                           <li
                             key={g.id}
-                            className="text-xs text-zinc-200 flex items-center justify-between gap-2"
+                            className="text-xs text-zinc-800 dark:text-zinc-200 flex items-center justify-between gap-2"
                           >
                             <span className="truncate font-medium">
                               {g.type === "OWN_GOAL"
@@ -155,7 +179,7 @@ export default function FutsalMatchDetails({
                                     g.playerName || "Sem autor especificado"
                                   }`}
                             </span>
-                            <span className="text-[10px] font-mono text-zinc-400 shrink-0">
+                            <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 shrink-0">
                               {formatFutsalPeriodShort(g.period)}
                               {g.minute ? ` ${g.minute}'` : ""}
                             </span>
@@ -171,8 +195,8 @@ export default function FutsalMatchDetails({
 
           {/* Cartões Disciplinares */}
           {cards.length > 0 && (
-            <div className="bg-[#18181c] border border-zinc-800 rounded-xl p-3.5 space-y-2">
-              <h5 className="text-[11px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+            <div className="bg-zinc-50 dark:bg-[#18181c] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3.5 space-y-2">
+              <h5 className="text-[11px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-300 flex items-center gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5" />
                 Cartões Disciplinares ({cards.length})
               </h5>
@@ -181,15 +205,24 @@ export default function FutsalMatchDetails({
                   const tName = c.team === "A" ? team1Name : team2Name;
                   const badge =
                     c.type === "YELLOW_CARD"
-                      ? { text: "Amarelo", cls: "bg-yellow-400/20 text-yellow-300 border-yellow-400/40" }
+                      ? {
+                          text: "Amarelo",
+                          cls: "bg-yellow-400/25 text-yellow-800 dark:text-yellow-300 border-yellow-500/40",
+                        }
                       : c.type === "SECOND_YELLOW_RED"
-                      ? { text: "2º Amarelo → Vermelho", cls: "bg-red-500/25 text-red-200 border-red-500/50" }
-                      : { text: "Vermelho", cls: "bg-red-500/20 text-red-300 border-red-500/40" };
+                      ? {
+                          text: "2º Amarelo → Vermelho",
+                          cls: "bg-red-500/20 text-red-700 dark:text-red-200 border-red-500/50",
+                        }
+                      : {
+                          text: "Vermelho",
+                          cls: "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/40",
+                        };
 
                   return (
                     <div
                       key={c.id}
-                      className="flex items-center justify-between gap-2 bg-zinc-900/60 border border-zinc-800/80 rounded-lg px-2.5 py-1.5 text-xs"
+                      className="flex items-center justify-between gap-2 bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800/80 rounded-lg px-2.5 py-1.5 text-xs"
                     >
                       <div className="flex items-center gap-2 min-w-0 flex-wrap">
                         <span
@@ -197,7 +230,7 @@ export default function FutsalMatchDetails({
                         >
                           {badge.text}
                         </span>
-                        <span className="font-bold text-zinc-200 truncate">
+                        <span className="font-bold text-zinc-800 dark:text-zinc-200 truncate">
                           {c.playerNumber ? `#${c.playerNumber} ` : ""}
                           {c.playerName || "Atleta"}
                         </span>
@@ -205,7 +238,7 @@ export default function FutsalMatchDetails({
                           ({tName})
                         </span>
                       </div>
-                      <span className="text-[10px] font-mono text-zinc-400 shrink-0">
+                      <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 shrink-0">
                         {formatFutsalPeriodShort(c.period)}
                         {c.minute ? ` ${c.minute}'` : ""}
                       </span>
@@ -219,22 +252,26 @@ export default function FutsalMatchDetails({
           {/* Faltas Acumulativas e Pedidos de Tempo */}
           {(hasFouls || hasTimeouts) && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="bg-[#18181c] border border-zinc-800 rounded-xl p-3.5 space-y-2">
-                <h5 className="text-[11px] font-black uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-amber-400" />
+              <div className="bg-zinc-50 dark:bg-[#18181c] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3.5 space-y-2">
+                <h5 className="text-[11px] font-black uppercase tracking-wider text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
+                  <Shield className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
                   Faltas Acumulativas
                 </h5>
                 <div className="space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between bg-zinc-900/60 rounded-lg px-2.5 py-1.5">
-                    <span className="font-bold text-zinc-200 truncate pr-2">{team1Name}</span>
-                    <span className="font-mono text-[11px] text-zinc-300 shrink-0">
+                  <div className="flex items-center justify-between bg-white dark:bg-zinc-900/60 border border-zinc-200/70 dark:border-transparent rounded-lg px-2.5 py-1.5">
+                    <span className="font-bold text-zinc-800 dark:text-zinc-200 truncate pr-2">
+                      {team1Name}
+                    </span>
+                    <span className="font-mono text-[11px] text-zinc-700 dark:text-zinc-300 shrink-0">
                       1ºT: <strong>{futsal.fouls.A.p1}</strong> • 2ºT:{" "}
                       <strong>{futsal.fouls.A.p2}</strong>
                     </span>
                   </div>
-                  <div className="flex items-center justify-between bg-zinc-900/60 rounded-lg px-2.5 py-1.5">
-                    <span className="font-bold text-zinc-200 truncate pr-2">{team2Name}</span>
-                    <span className="font-mono text-[11px] text-zinc-300 shrink-0">
+                  <div className="flex items-center justify-between bg-white dark:bg-zinc-900/60 border border-zinc-200/70 dark:border-transparent rounded-lg px-2.5 py-1.5">
+                    <span className="font-bold text-zinc-800 dark:text-zinc-200 truncate pr-2">
+                      {team2Name}
+                    </span>
+                    <span className="font-mono text-[11px] text-zinc-700 dark:text-zinc-300 shrink-0">
                       1ºT: <strong>{futsal.fouls.B.p1}</strong> • 2ºT:{" "}
                       <strong>{futsal.fouls.B.p2}</strong>
                     </span>
@@ -242,8 +279,8 @@ export default function FutsalMatchDetails({
                 </div>
               </div>
 
-              <div className="bg-[#18181c] border border-zinc-800 rounded-xl p-3.5 space-y-2">
-                <h5 className="text-[11px] font-black uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+              <div className="bg-zinc-50 dark:bg-[#18181c] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3.5 space-y-2">
+                <h5 className="text-[11px] font-black uppercase tracking-wider text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
                   <Timer className="w-3.5 h-3.5 text-[#00a2ff]" />
                   Pedidos de Tempo
                 </h5>
@@ -256,12 +293,24 @@ export default function FutsalMatchDetails({
                   ).map((row, idx) => (
                     <div
                       key={`to-row-${idx}`}
-                      className="flex items-center justify-between bg-zinc-900/60 rounded-lg px-2.5 py-1.5"
+                      className="flex items-center justify-between bg-white dark:bg-zinc-900/60 border border-zinc-200/70 dark:border-transparent rounded-lg px-2.5 py-1.5"
                     >
-                      <span className="font-bold text-zinc-200 truncate pr-2">{row.name}</span>
-                      <span className="font-mono text-[11px] text-zinc-300 shrink-0">
-                        1ºT: {row.to.p1.used ? (row.to.p1.minute ? `${row.to.p1.minute}'` : "Usado") : "—"} • 2ºT:{" "}
-                        {row.to.p2.used ? (row.to.p2.minute ? `${row.to.p2.minute}'` : "Usado") : "—"}
+                      <span className="font-bold text-zinc-800 dark:text-zinc-200 truncate pr-2">
+                        {row.name}
+                      </span>
+                      <span className="font-mono text-[11px] text-zinc-700 dark:text-zinc-300 shrink-0">
+                        1ºT:{" "}
+                        {row.to.p1.used
+                          ? row.to.p1.minute
+                            ? `${row.to.p1.minute}'`
+                            : "Usado"
+                          : "—"}{" "}
+                        • 2ºT:{" "}
+                        {row.to.p2.used
+                          ? row.to.p2.minute
+                            ? `${row.to.p2.minute}'`
+                            : "Usado"
+                          : "—"}
                       </span>
                     </div>
                   ))}
@@ -272,23 +321,21 @@ export default function FutsalMatchDetails({
 
           {/* Elenco com Numeração */}
           {hasRosters && (
-            <div className="bg-[#18181c] border border-zinc-800 rounded-xl p-3.5 space-y-2.5">
-              <h5 className="text-[11px] font-black uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+            <div className="bg-zinc-50 dark:bg-[#18181c] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3.5 space-y-2.5">
+              <h5 className="text-[11px] font-black uppercase tracking-wider text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5 text-[#00a2ff]" />
                 Elenco Relacionado
               </h5>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {(
-                  [
-                    { side: "A" as const, name: team1Name, list: futsal.rosters.A },
-                    { side: "B" as const, name: team2Name, list: futsal.rosters.B },
-                  ]
-                ).map((group) => (
+                {[
+                  { side: "A" as const, name: team1Name, list: futsal.rosters.A },
+                  { side: "B" as const, name: team2Name, list: futsal.rosters.B },
+                ].map((group) => (
                   <div
                     key={`roster-${group.side}`}
-                    className="bg-zinc-900/50 border border-zinc-800/80 rounded-lg p-2.5 space-y-1"
+                    className="bg-white dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800/80 rounded-lg p-2.5 space-y-1"
                   >
-                    <div className="text-[11px] font-black text-zinc-300 truncate mb-1">
+                    <div className="text-[11px] font-black text-zinc-800 dark:text-zinc-300 truncate mb-1">
                       {group.name}
                     </div>
                     {group.list.length === 0 ? (
@@ -309,10 +356,12 @@ export default function FutsalMatchDetails({
                             >
                               <span
                                 className={`truncate ${
-                                  disc.isExpelled ? "text-red-300 line-through" : "text-zinc-300"
+                                  disc.isExpelled
+                                    ? "text-red-600 dark:text-red-300 line-through"
+                                    : "text-zinc-700 dark:text-zinc-300"
                                 }`}
                               >
-                                <span className="font-mono font-black text-zinc-400 mr-1.5">
+                                <span className="font-mono font-black text-zinc-500 dark:text-zinc-400 mr-1.5">
                                   {p.number ? `#${p.number}` : "—"}
                                 </span>
                                 {p.name}
