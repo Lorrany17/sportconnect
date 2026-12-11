@@ -39,6 +39,14 @@ import { useTournament } from "@/context/TournamentContext";
 import { supabase } from "@/lib/supabase";
 import { notifyNewTournamentRequirements } from "@/app/actions/registration";
 import { notifyTournamentRulesChanged } from "@/app/actions/notifications";
+import {
+  DRAFT_TTL_MS,
+  cleanExpiredDrafts,
+  getTournamentDraftKey,
+  loadDraft,
+  removeDraft,
+  saveDraft,
+} from "@/lib/draftStorage";
 
 export interface CreateTournamentFormProps {
   onClose?: () => void;
@@ -55,11 +63,38 @@ export const SPORT_SELECT_OPTIONS: { id: SportType; label: string; icon: string 
 ];
 
 export const DEFAULT_COVERS: Record<SportType, string> = {
-  DOMINO: "https://placehold.co/1200x400/18181b/00a2ff?text=Torneio+de+Domino",
-  PING_PONG: "https://images.unsplash.com/photo-1534158914592-062992fbe900?auto=format&fit=crop&w=1200&q=80",
-  FUTSAL: "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80",
-  VOLEI: "https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?auto=format&fit=crop&w=1200&q=80",
+  DOMINO: "/images/covers/domino.jpg",
+  PING_PONG: "/images/covers/ping-pong.jpg",
+  FUTSAL: "/images/covers/futsal.jpg",
+  VOLEI: "/images/covers/volei.jpg",
 };
+
+export const SPORT_FALLBACK_GRADIENTS: Record<SportType, string> = {
+  DOMINO: "from-slate-900 via-blue-950 to-zinc-950",
+  PING_PONG: "from-sky-950 via-emerald-950 to-zinc-950",
+  FUTSAL: "from-emerald-950 via-teal-950 to-zinc-950",
+  VOLEI: "from-amber-950 via-blue-950 to-zinc-950",
+};
+
+/**
+ * Resolve a capa do torneio substituindo URLs legadas externas bloqueadas por CSP
+ * (placehold.co / images.unsplash.com) ou vazias pela capa local da modalidade.
+ */
+export function resolveTournamentCover(
+  coverUrl?: string | null,
+  sportType: SportType = "DOMINO"
+): string {
+  const defaultCover = DEFAULT_COVERS[sportType] || DEFAULT_COVERS.DOMINO;
+  const trimmed = (coverUrl || "").trim();
+  if (!trimmed) return defaultCover;
+
+  const lower = trimmed.toLowerCase();
+  if (lower.includes("placehold.co") || lower.includes("images.unsplash.com")) {
+    return defaultCover;
+  }
+
+  return trimmed;
+}
 
 export const VOLEI_FORMAT_OPTIONS = [
   "Quadra (6x6)",
@@ -491,7 +526,248 @@ export default function CreateTournamentForm({
   const skipInitialSaveRef = useRef(true);
   const isDraftClearedRef = useRef(false);
 
-  // Recuperar o Rascunho na Inicialização (apenas no mount do lado do cliente e em modo de criação)
+  const getDefaultFormatForSport = (sport: SportType): string => {
+    if (sport === "VOLEI") return "Quadra (6x6)";
+    if (sport === "PING_PONG") return "Solo (1v1)";
+    if (sport === "FUTSAL") return "5x5";
+    return "Duplas";
+  };
+
+  const getDefaultPointsPerSetForSport = (sport: SportType): number => {
+    if (sport === "VOLEI") return 25;
+    if (sport === "PING_PONG") return 11;
+    return 21;
+  };
+
+  const hasMeaningfulDraftData = () => {
+    const parsedFee = parseFloat(entryFee);
+    const hasCustomFee =
+      entryFee.trim() !== "" &&
+      !isNaN(parsedFee) &&
+      parsedFee !== 100 &&
+      parsedFee !== 0;
+
+    return (
+      Boolean(name.trim()) ||
+      Boolean(startDate.trim()) ||
+      Boolean(endDate.trim()) ||
+      Boolean(startTime.trim()) ||
+      Boolean(noTimeSet) ||
+      Boolean(address.trim()) ||
+      Boolean(organizerPixKey.trim()) ||
+      Boolean(prizeFirst.trim()) ||
+      Boolean(prizeSecond.trim()) ||
+      Boolean(prizeThird.trim()) ||
+      Boolean(minAge.trim()) ||
+      Boolean(maxAge.trim()) ||
+      Boolean(minPlayers.trim()) ||
+      Boolean(maxPlayers.trim()) ||
+      Boolean(rules.trim()) ||
+      Boolean(requireCpf) ||
+      Boolean(requirePhone) ||
+      skillLevel !== "ALL" ||
+      genderCategory !== "MISTO" ||
+      tournamentFormat !== "KNOCKOUT" ||
+      Boolean(hasThirdPlaceMatch) ||
+      hasCustomFee ||
+      phaseExceptions.length > 0 ||
+      customFields.length > 0 ||
+      sponsors.length > 0
+    );
+  };
+
+  const buildCurrentDraftPayload = (targetSport: SportType) => ({
+    currentStep,
+    formData: {
+      name,
+      sportType: targetSport,
+      format,
+      genderCategory,
+      startDate,
+      endDate,
+      startTime,
+      noTimeSet,
+      address,
+      tournamentFormat,
+      numGroups,
+      qualifiersPerGroup,
+      hasThirdPlaceMatch,
+      maxTeams,
+      entryFee,
+      pixKeyType,
+      organizerPixKey,
+      prizeFirst,
+      prizeSecond,
+      prizeThird,
+      minAge,
+      maxAge,
+      minPlayers,
+      maxPlayers,
+      skillLevel,
+      requireCpf,
+      requirePhone,
+      halvesCount,
+      halfDurationMinutes,
+      hasExtraTime,
+      extraTimeDuration,
+      hasPenalties,
+      phaseExceptions,
+      bestOfSets,
+      pointsPerSet,
+      requiresTwoPointAdvantage,
+      tieBreakPoints,
+      targetScore,
+      maxRounds,
+      rules,
+      customFields,
+      sponsors: sponsors.map((s) => ({
+        id: s.id,
+        name: s.name,
+        logo_url: s.logo_url,
+        link: s.link,
+      })),
+    },
+  });
+
+  const resetFormToSportDefaults = (
+    targetSport: SportType,
+    options?: { clearManualCover?: boolean }
+  ) => {
+    const clearManualCover = Boolean(options?.clearManualCover);
+    setCurrentStep(1);
+    setName("");
+    setSportType(targetSport);
+    setFormat(getDefaultFormatForSport(targetSport));
+    setGenderCategory("MISTO");
+    setStartDate("");
+    setEndDate("");
+    setStartTime("");
+    setNoTimeSet(false);
+    setAddress("");
+    setDebouncedAddress("");
+    setTournamentFormat("KNOCKOUT");
+    setNumGroups(2);
+    setQualifiersPerGroup(2);
+    setHasThirdPlaceMatch(false);
+    setMaxTeams(16);
+    setEntryFee("0.00");
+    setPixKeyType("CPF");
+    setOrganizerPixKey("");
+    setPrizeFirst("");
+    setPrizeSecond("");
+    setPrizeThird("");
+    setSkillLevel("ALL");
+    setRequireCpf(false);
+    setRequirePhone(false);
+    setMinAge("");
+    setMaxAge("");
+    setMinPlayers("");
+    setMaxPlayers("");
+    setHalvesCount(2);
+    setHalfDurationMinutes(20);
+    setHasExtraTime(false);
+    setExtraTimeDuration(5);
+    setHasPenalties(true);
+    setPhaseExceptions([]);
+    setBestOfSets(3);
+    setPointsPerSet(getDefaultPointsPerSetForSport(targetSport));
+    setRequiresTwoPointAdvantage(true);
+    setTieBreakPoints(15);
+    setTargetScore(200);
+    setMaxRounds(10);
+    setRules("");
+    setRulebookFile(null);
+    setRulebookUrl(null);
+    if (rulebookInputRef.current) {
+      rulebookInputRef.current.value = "";
+    }
+    setCustomFields([]);
+    setSponsors([]);
+    setErrorMessage("");
+
+    if (clearManualCover || !coverFile) {
+      if (coverPreviewUrl && coverPreviewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(coverPreviewUrl);
+      }
+      if (clearManualCover) {
+        setCoverFile(null);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+      }
+      setCoverPreviewUrl(null);
+    }
+  };
+
+  const applyDraftToForm = (parsed: any, targetSport: SportType) => {
+    const fd = parsed?.formData || parsed;
+    if (!fd || typeof fd !== "object") return false;
+
+    if (typeof parsed.currentStep === "number" && parsed.currentStep >= 1 && parsed.currentStep <= 4) {
+      setCurrentStep(parsed.currentStep);
+    }
+    setSportType(targetSport);
+    setName(fd.name ?? "");
+    setFormat(fd.format ?? getDefaultFormatForSport(targetSport));
+    setGenderCategory(fd.genderCategory ?? "MISTO");
+    setStartDate(fd.startDate ?? "");
+    setEndDate(fd.endDate ?? "");
+    setStartTime(fd.startTime ?? "");
+    setNoTimeSet(Boolean(fd.noTimeSet));
+    const addr = fd.address ?? "";
+    setAddress(addr);
+    setDebouncedAddress(addr);
+    setTournamentFormat(fd.tournamentFormat ?? "KNOCKOUT");
+    setNumGroups(fd.numGroups !== undefined ? Number(fd.numGroups) : 2);
+    setQualifiersPerGroup(fd.qualifiersPerGroup !== undefined ? Number(fd.qualifiersPerGroup) : 2);
+    setHasThirdPlaceMatch(Boolean(fd.hasThirdPlaceMatch));
+    setMaxTeams(fd.maxTeams !== undefined ? Number(fd.maxTeams) : 16);
+    setEntryFee(fd.entryFee !== undefined ? String(fd.entryFee) : "0.00");
+    setPixKeyType(fd.pixKeyType ?? "CPF");
+    setOrganizerPixKey(fd.organizerPixKey ?? "");
+    setPrizeFirst(fd.prizeFirst ?? "");
+    setPrizeSecond(fd.prizeSecond ?? "");
+    setPrizeThird(fd.prizeThird ?? "");
+    setMinAge(fd.minAge !== undefined ? String(fd.minAge) : "");
+    setMaxAge(fd.maxAge !== undefined ? String(fd.maxAge) : "");
+    setMinPlayers(fd.minPlayers !== undefined ? String(fd.minPlayers) : "");
+    setMaxPlayers(fd.maxPlayers !== undefined ? String(fd.maxPlayers) : "");
+    setSkillLevel(fd.skillLevel !== undefined ? String(fd.skillLevel) : "ALL");
+    setRequireCpf(Boolean(fd.requireCpf));
+    setRequirePhone(Boolean(fd.requirePhone));
+    setHalvesCount(fd.halvesCount !== undefined ? Number(fd.halvesCount) : 2);
+    setHalfDurationMinutes(fd.halfDurationMinutes !== undefined ? Number(fd.halfDurationMinutes) : 20);
+    setHasExtraTime(Boolean(fd.hasExtraTime));
+    setExtraTimeDuration(fd.extraTimeDuration !== undefined ? Number(fd.extraTimeDuration) : 5);
+    setHasPenalties(fd.hasPenalties !== undefined ? Boolean(fd.hasPenalties) : true);
+    setPhaseExceptions(Array.isArray(fd.phaseExceptions) ? fd.phaseExceptions : []);
+    setBestOfSets(fd.bestOfSets !== undefined ? Number(fd.bestOfSets) : 3);
+    setPointsPerSet(
+      fd.pointsPerSet !== undefined
+        ? Number(fd.pointsPerSet)
+        : getDefaultPointsPerSetForSport(targetSport)
+    );
+    setRequiresTwoPointAdvantage(
+      fd.requiresTwoPointAdvantage !== undefined ? Boolean(fd.requiresTwoPointAdvantage) : true
+    );
+    setTieBreakPoints(fd.tieBreakPoints !== undefined ? Number(fd.tieBreakPoints) : 15);
+    setTargetScore(fd.targetScore !== undefined ? Number(fd.targetScore) : 200);
+    setMaxRounds(fd.maxRounds !== undefined ? Number(fd.maxRounds) : 10);
+    setRules(fd.rules ?? "");
+    setCustomFields(fd.customFields !== undefined ? parseCustomFields(fd.customFields) : []);
+    setSponsors(fd.sponsors !== undefined ? parseSponsors(fd.sponsors) : []);
+    return true;
+  };
+
+  // Limpa rascunho atual manualmente e restaura campos limpos da modalidade ativa
+  const handleClearTournamentDraft = () => {
+    skipInitialSaveRef.current = true;
+    removeDraft(getTournamentDraftKey(sportType));
+    resetFormToSportDefaults(sportType, { clearManualCover: true });
+    setShowDraftToast(false);
+  };
+
+  // Recuperar o Rascunho na Inicialização (com limpeza automática de rascunhos expirados/legados e isolamento por modalidade)
   useEffect(() => {
     if (isEditing || typeof window === "undefined") {
       isDraftHydratedRef.current = true;
@@ -499,57 +775,12 @@ export default function CreateTournamentForm({
     }
 
     try {
-      const savedDraft = localStorage.getItem("sportconnect_tournament_draft");
+      cleanExpiredDrafts();
+      const draftKey = getTournamentDraftKey(sportType);
+      const savedDraft = loadDraft<any>(draftKey);
       if (savedDraft) {
-        const parsed = JSON.parse(savedDraft);
-        const fd = parsed?.formData || parsed;
-
-        if (fd && typeof fd === "object") {
-          if (typeof parsed.currentStep === "number" && parsed.currentStep >= 1 && parsed.currentStep <= 4) {
-            setCurrentStep(parsed.currentStep);
-          }
-          if (fd.name !== undefined) setName(fd.name);
-          if (fd.sportType !== undefined) setSportType(fd.sportType as SportType);
-          if (fd.format !== undefined) setFormat(fd.format);
-          if (fd.genderCategory !== undefined) setGenderCategory(fd.genderCategory);
-          if (fd.startDate !== undefined) setStartDate(fd.startDate);
-          if (fd.endDate !== undefined) setEndDate(fd.endDate);
-          if (fd.startTime !== undefined) setStartTime(fd.startTime);
-          if (fd.noTimeSet !== undefined) setNoTimeSet(Boolean(fd.noTimeSet));
-          if (fd.address !== undefined) {
-            setAddress(fd.address);
-            setDebouncedAddress(fd.address);
-          }
-          if (fd.tournamentFormat !== undefined) setTournamentFormat(fd.tournamentFormat);
-          if (fd.maxTeams !== undefined) setMaxTeams(Number(fd.maxTeams));
-          if (fd.entryFee !== undefined) setEntryFee(String(fd.entryFee));
-          if (fd.pixKeyType !== undefined) setPixKeyType(fd.pixKeyType);
-          if (fd.organizerPixKey !== undefined) setOrganizerPixKey(fd.organizerPixKey);
-          if (fd.prizeFirst !== undefined) setPrizeFirst(fd.prizeFirst);
-          if (fd.prizeSecond !== undefined) setPrizeSecond(fd.prizeSecond);
-          if (fd.prizeThird !== undefined) setPrizeThird(fd.prizeThird);
-          if (fd.minAge !== undefined) setMinAge(String(fd.minAge));
-          if (fd.maxAge !== undefined) setMaxAge(String(fd.maxAge));
-          if (fd.minPlayers !== undefined) setMinPlayers(String(fd.minPlayers));
-          if (fd.maxPlayers !== undefined) setMaxPlayers(String(fd.maxPlayers));
-          if (fd.skillLevel !== undefined) setSkillLevel(String(fd.skillLevel));
-          if (fd.requireCpf !== undefined) setRequireCpf(Boolean(fd.requireCpf));
-          if (fd.requirePhone !== undefined) setRequirePhone(Boolean(fd.requirePhone));
-          if (fd.halvesCount !== undefined) setHalvesCount(Number(fd.halvesCount));
-          if (fd.halfDurationMinutes !== undefined) setHalfDurationMinutes(Number(fd.halfDurationMinutes));
-          if (fd.hasExtraTime !== undefined) setHasExtraTime(Boolean(fd.hasExtraTime));
-          if (fd.extraTimeDuration !== undefined) setExtraTimeDuration(Number(fd.extraTimeDuration));
-          if (fd.hasPenalties !== undefined) setHasPenalties(Boolean(fd.hasPenalties));
-          if (fd.bestOfSets !== undefined) setBestOfSets(Number(fd.bestOfSets));
-          if (fd.pointsPerSet !== undefined) setPointsPerSet(Number(fd.pointsPerSet));
-          if (fd.requiresTwoPointAdvantage !== undefined) setRequiresTwoPointAdvantage(Boolean(fd.requiresTwoPointAdvantage));
-          if (fd.tieBreakPoints !== undefined) setTieBreakPoints(Number(fd.tieBreakPoints));
-          if (fd.targetScore !== undefined) setTargetScore(Number(fd.targetScore));
-          if (fd.maxRounds !== undefined) setMaxRounds(Number(fd.maxRounds));
-          if (fd.rules !== undefined) setRules(fd.rules);
-          if (fd.customFields !== undefined) setCustomFields(parseCustomFields(fd.customFields));
-          if (fd.sponsors !== undefined) setSponsors(parseSponsors(fd.sponsors));
-
+        const applied = applyDraftToForm(savedDraft, sportType);
+        if (applied) {
           setShowDraftToast(true);
         }
       }
@@ -560,16 +791,7 @@ export default function CreateTournamentForm({
     }
   }, []);
 
-  // Auto-ocultar toast de rascunho recuperado após 5 segundos
-  useEffect(() => {
-    if (!showDraftToast) return;
-    const timer = setTimeout(() => {
-      setShowDraftToast(false);
-    }, 5000);
-    return () => clearTimeout(timer);
-  }, [showDraftToast]);
-
-  // Salvar o Progresso em Tempo Real no localStorage com debounce de 500ms
+  // Salvar o Progresso em Tempo Real no localStorage com TTL de 24h e chave isolada por modalidade
   useEffect(() => {
     if (
       isEditing ||
@@ -587,64 +809,13 @@ export default function CreateTournamentForm({
 
     const handler = setTimeout(() => {
       if (isDraftClearedRef.current) return;
-      try {
-        const formData = {
-          name,
-          sportType,
-          format,
-          genderCategory,
-          startDate,
-          endDate,
-          startTime,
-          noTimeSet,
-          address,
-          tournamentFormat,
-          maxTeams,
-          entryFee,
-          pixKeyType,
-          organizerPixKey,
-          prizeFirst,
-          prizeSecond,
-          prizeThird,
-          minAge,
-          maxAge,
-          minPlayers,
-          maxPlayers,
-          skillLevel,
-          requireCpf,
-          requirePhone,
-          halvesCount,
-          halfDurationMinutes,
-          hasExtraTime,
-          extraTimeDuration,
-          hasPenalties,
-          bestOfSets,
-          pointsPerSet,
-          requiresTwoPointAdvantage,
-          tieBreakPoints,
-          targetScore,
-          maxRounds,
-          rules,
-          customFields,
-          sponsors: sponsors.map((s) => ({
-            id: s.id,
-            name: s.name,
-            logo_url: s.logo_url,
-            link: s.link,
-          })),
-        };
-
-        localStorage.setItem(
-          "sportconnect_tournament_draft",
-          JSON.stringify({
-            currentStep,
-            formData,
-            updatedAt: new Date().toISOString(),
-          })
-        );
-      } catch (err) {
-        console.warn("Erro ao salvar rascunho do torneio:", err);
+      const draftKey = getTournamentDraftKey(sportType);
+      if (!hasMeaningfulDraftData()) {
+        removeDraft(draftKey);
+        return;
       }
+
+      saveDraft(draftKey, buildCurrentDraftPayload(sportType), DRAFT_TTL_MS.TOURNAMENT);
     }, 500);
 
     return () => clearTimeout(handler);
@@ -656,10 +827,14 @@ export default function CreateTournamentForm({
     format,
     genderCategory,
     startDate,
+    endDate,
     startTime,
     noTimeSet,
     address,
     tournamentFormat,
+    numGroups,
+    qualifiersPerGroup,
+    hasThirdPlaceMatch,
     maxTeams,
     entryFee,
     pixKeyType,
@@ -679,6 +854,7 @@ export default function CreateTournamentForm({
     hasExtraTime,
     extraTimeDuration,
     hasPenalties,
+    phaseExceptions,
     bestOfSets,
     pointsPerSet,
     requiresTwoPointAdvantage,
@@ -1092,8 +1268,16 @@ export default function CreateTournamentForm({
     }
   };
 
-  // Preview ativo: se o usuário selecionou imagem, usa o preview local; caso contrário, a capa padrão da modalidade
-  const activeCoverUrl = coverPreviewUrl || DEFAULT_COVERS[sportType];
+  // Preview ativo: se o usuário selecionou imagem, usa o preview local; caso contrário, a capa padrão local da modalidade
+  const activeCoverUrl = coverFile && coverPreviewUrl
+    ? coverPreviewUrl
+    : resolveTournamentCover(coverPreviewUrl, sportType);
+
+  const [coverImgError, setCoverImgError] = useState(false);
+
+  useEffect(() => {
+    setCoverImgError(false);
+  }, [activeCoverUrl, sportType]);
 
   // 1. Debounce de 800ms para o endereço do mapa
   useEffect(() => {
@@ -1106,23 +1290,51 @@ export default function CreateTournamentForm({
     };
   }, [address]);
 
-  // 2. Adaptação do campo Formato ao mudar a Modalidade
+  // 2. Troca de Modalidade com isolamento estrito de rascunho (salva anterior se preenchido, carrega nova ou reseta tudo)
   const handleSportChange = (newSport: SportType) => {
-    setSportType(newSport);
-    if (newSport === "VOLEI") {
-      setFormat("Quadra (6x6)");
-      if (pointsPerSet === 21) setPointsPerSet(25);
-    } else if (newSport === "PING_PONG") {
-      setFormat("Solo (1v1)");
-      if (pointsPerSet === 25) setPointsPerSet(21);
-      setMinPlayers("");
-      setMaxPlayers("");
-    } else if (newSport === "DOMINO") {
-      setFormat("Duplas");
-      setMinPlayers("");
-      setMaxPlayers("");
-    } else if (newSport === "FUTSAL") {
-      setFormat("5x5");
+    if (newSport === sportType) return;
+
+    if (isEditing) {
+      setSportType(newSport);
+      if (newSport === "VOLEI") {
+        setFormat("Quadra (6x6)");
+        if (pointsPerSet === 21 || pointsPerSet === 11) setPointsPerSet(25);
+      } else if (newSport === "PING_PONG") {
+        setFormat("Solo (1v1)");
+        if (pointsPerSet === 25) setPointsPerSet(11);
+        setMinPlayers("");
+        setMaxPlayers("");
+      } else if (newSport === "DOMINO") {
+        setFormat("Duplas");
+        setMinPlayers("");
+        setMaxPlayers("");
+      } else if (newSport === "FUTSAL") {
+        setFormat("5x5");
+      }
+      return;
+    }
+
+    // 1. Salva o rascunho da modalidade anterior apenas se houver conteúdo relevante
+    const prevDraftKey = getTournamentDraftKey(sportType);
+    if (hasMeaningfulDraftData()) {
+      saveDraft(prevDraftKey, buildCurrentDraftPayload(sportType), DRAFT_TTL_MS.TOURNAMENT);
+    } else {
+      removeDraft(prevDraftKey);
+    }
+
+    // 2. Evita salvar imediatamente durante o ciclo de troca/restauração
+    skipInitialSaveRef.current = true;
+    cleanExpiredDrafts();
+
+    // 3. Restaura rascunho válido da nova modalidade OU reseta todos os campos para os padrões limpos
+    const nextDraft = loadDraft<any>(getTournamentDraftKey(newSport));
+    resetFormToSportDefaults(newSport, { clearManualCover: false });
+
+    if (nextDraft) {
+      applyDraftToForm(nextDraft, newSport);
+      setShowDraftToast(true);
+    } else {
+      setShowDraftToast(false);
     }
   };
 
@@ -1612,10 +1824,12 @@ export default function CreateTournamentForm({
             return;
           }
         } else {
-          if (initialData?.cover_url) {
-            payload.cover_url = initialData.cover_url;
-          } else if (coverPreviewUrl) {
-            payload.cover_url = coverPreviewUrl;
+          if (coverPreviewUrl) {
+            payload.cover_url = resolveTournamentCover(coverPreviewUrl, sportType);
+          } else if (initialData?.cover_url) {
+            payload.cover_url = resolveTournamentCover(initialData.cover_url, sportType);
+          } else {
+            payload.cover_url = DEFAULT_COVERS[sportType];
           }
         }
 
@@ -1721,7 +1935,7 @@ export default function CreateTournamentForm({
             console.warn("Exceção no upload da capa na criação:", storageErr);
           }
         } else if (coverPreviewUrl) {
-          finalCoverUrl = coverPreviewUrl;
+          finalCoverUrl = resolveTournamentCover(coverPreviewUrl, sportType);
         }
 
         payload.cover_url = finalCoverUrl;
@@ -1742,9 +1956,9 @@ export default function CreateTournamentForm({
         const createdTournamentId = data?.id;
 
         isDraftClearedRef.current = true;
-        if (typeof window !== "undefined") {
-          localStorage.removeItem("sportconnect_tournament_draft");
-        }
+        removeDraft(getTournamentDraftKey(sportType));
+        removeDraft("sportconnect_tournament_draft");
+        setShowDraftToast(false);
 
         if (createdTournamentId) {
           setCurrentTournamentId(createdTournamentId);
@@ -1911,17 +2125,27 @@ export default function CreateTournamentForm({
         </div>
       </div>
 
-      {/* Toast de Rascunho Recuperado */}
-      {showDraftToast && (
-        <div className="mb-5 p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs font-semibold flex items-center justify-between gap-2 animate-fadeIn">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-blue-400 shrink-0" />
-            <span>Rascunho recuperado. Você continuou de onde parou.</span>
+      {/* Aviso Discreto de Rascunho Recuperado com Botão Limpar */}
+      {showDraftToast && !isEditing && (
+        <div className="mb-5 px-3.5 py-2.5 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs font-semibold flex items-center justify-between gap-3 animate-fadeIn">
+          <div className="flex items-center gap-2 min-w-0">
+            <Sparkles className="h-3.5 w-3.5 text-blue-400 shrink-0" />
+            <span className="truncate">
+              Rascunho recuperado ({SPORT_SELECT_OPTIONS.find((s) => s.id === sportType)?.label})
+            </span>
+            <span className="text-blue-400/50">•</span>
+            <button
+              type="button"
+              onClick={handleClearTournamentDraft}
+              className="text-blue-200 hover:text-white underline underline-offset-2 font-bold transition-colors cursor-pointer shrink-0"
+            >
+              Limpar rascunho
+            </button>
           </div>
           <button
             type="button"
             onClick={() => setShowDraftToast(false)}
-            className="p-1 rounded-lg text-blue-400/70 hover:text-blue-200 hover:bg-blue-500/20 transition-colors cursor-pointer"
+            className="p-1 rounded-lg text-blue-400/70 hover:text-blue-200 hover:bg-blue-500/20 transition-colors cursor-pointer shrink-0"
             title="Fechar aviso"
           >
             <X className="h-3.5 w-3.5" />
@@ -1993,11 +2217,22 @@ export default function CreateTournamentForm({
                   }`}
               >
                 {/* Imagem de Fundo (Preview Ao Vivo: Usuário ou Padrão) */}
-                <img
-                  src={activeCoverUrl}
-                  alt="Capa do Torneio"
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
+                {coverImgError ? (
+                  <div
+                    className={`absolute inset-0 bg-gradient-to-br ${SPORT_FALLBACK_GRADIENTS[sportType] || SPORT_FALLBACK_GRADIENTS.DOMINO} flex items-center justify-center`}
+                  >
+                    <span className="text-6xl opacity-25 select-none">
+                      {SPORT_SELECT_OPTIONS.find((s) => s.id === sportType)?.icon || "🏆"}
+                    </span>
+                  </div>
+                ) : (
+                  <img
+                    src={activeCoverUrl}
+                    alt="Capa do Torneio"
+                    onError={() => setCoverImgError(true)}
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                )}
 
                 {/* Gradiente Escuro Sobreposto para contraste e legibilidade */}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/30 group-hover:from-black/95 transition-all" />

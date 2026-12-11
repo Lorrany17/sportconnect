@@ -38,6 +38,11 @@ import { useTournament } from "@/context/TournamentContext";
 import { useAuth } from "@/context/AuthProvider";
 import { supabase } from "@/lib/supabase";
 import CreateTournamentModal from "@/components/CreateTournamentModal";
+import {
+  SPORT_FALLBACK_GRADIENTS,
+  SPORT_SELECT_OPTIONS,
+  resolveTournamentCover,
+} from "@/components/CreateTournamentForm";
 import TeamRegistration from "@/components/TeamRegistration";
 import RegistrationManagement from "@/components/RegistrationManagement";
 import RefereePanel from "@/components/RefereePanel";
@@ -103,6 +108,11 @@ export default function OrganizerDashboard({
   const [dbConfirmedCount, setDbConfirmedCount] = useState<number | null>(null);
   const [showCloseRegistrationsModal, setShowCloseRegistrationsModal] = useState(false);
   const [isClosingRegistrations, setIsClosingRegistrations] = useState(false);
+  const [headerCoverError, setHeaderCoverError] = useState(false);
+
+  useEffect(() => {
+    setHeaderCoverError(false);
+  }, [dbTournament?.cover_url, propTournament?.cover_url, dbTournament?.sport_type, propTournament?.sport_type]);
 
   // Determina o ID do torneio em foco para RBAC
   const targetTournamentId =
@@ -1623,18 +1633,36 @@ export default function OrganizerDashboard({
       {/* 2. Cartão de Informação do Torneio (Topo) */}
       <div className="bg-[#1e1e1e] border border-[#27272a] rounded-2xl p-6 sm:p-8 relative overflow-hidden shadow-2xl">
         {/* Foto de Capa como Imagem de Fundo com Overlay Escuro para legibilidade */}
-        {currentTour?.cover_url && (
-          <div className="absolute inset-0 z-0 pointer-events-none">
-            <img
-              src={currentTour.cover_url}
-              alt={currentTour.name || "Capa do Torneio"}
-              className="w-full h-full object-cover object-center"
-            />
-            {/* Overlay escuro para manter a legibilidade do texto branco */}
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-[1px]" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/50 to-black/60" />
-          </div>
-        )}
+        {(() => {
+          const resolvedHeaderCover = resolveTournamentCover(
+            currentTour?.cover_url,
+            sportType
+          );
+          const sportMetaItem = SPORT_SELECT_OPTIONS.find((s) => s.id === sportType);
+          return (
+            <div className="absolute inset-0 z-0 pointer-events-none">
+              {headerCoverError ? (
+                <div
+                  className={`w-full h-full bg-gradient-to-br ${SPORT_FALLBACK_GRADIENTS[sportType] || SPORT_FALLBACK_GRADIENTS.DOMINO} flex items-center justify-end pr-12`}
+                >
+                  <span className="text-7xl opacity-15 select-none">
+                    {sportMetaItem?.icon || "🏆"}
+                  </span>
+                </div>
+              ) : (
+                <img
+                  src={resolvedHeaderCover}
+                  alt={currentTour?.name || "Capa do Torneio"}
+                  onError={() => setHeaderCoverError(true)}
+                  className="w-full h-full object-cover object-center"
+                />
+              )}
+              {/* Overlay escuro para manter a legibilidade do texto branco */}
+              <div className="absolute inset-0 bg-black/60 backdrop-blur-[1px]" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/50 to-black/60" />
+            </div>
+          );
+        })()}
 
         {/* Faixa decorativa superior em azul SportConnect */}
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#00a2ff] via-blue-500 to-indigo-500 z-10" />

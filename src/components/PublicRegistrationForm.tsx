@@ -27,6 +27,14 @@ import PixCheckoutForm from "@/components/PixCheckoutForm";
 import { updateRegistration, deleteOrphanTeam } from "@/app/actions/registration";
 import { notifyNewRegistration } from "@/app/actions/notifications";
 import { extractModalityFormat } from "@/components/CreateTournamentForm";
+import {
+  DRAFT_TTL_MS,
+  cleanExpiredDrafts,
+  getRegistrationDraftKey,
+  loadDraft,
+  removeDraft,
+  saveDraft,
+} from "@/lib/draftStorage";
 
 export interface PublicRegistrationFormProps {
   tournament: Tournament;
@@ -290,12 +298,12 @@ export default function PublicRegistrationForm({
     }
   }, [isOpen, activeInitialData, user?.user_metadata?.full_name, user?.user_metadata?.name, user?.email]);
 
-  // 1. Chave Única de Armazenamento para Auto-Save no LocalStorage
-  const storageKey = `sportconnect_draft_${tournament.id}`;
+  // 1. Chave Única de Armazenamento Isolada por Torneio (com TTL de 2 horas)
+  const storageKey = getRegistrationDraftKey(tournament.id);
   const isHydratedRef = useRef<boolean>(false);
   const [hasRestoredDraft, setHasRestoredDraft] = useState<boolean>(false);
 
-  // 2. Recuperação de Dados (On Mount / On Open)
+  // 2. Recuperação de Dados (On Mount / On Open) com limpeza automática de expirados/legados
   useEffect(() => {
     // Não carrega rascunho se estiver em modo de edição de uma inscrição existente
     if (isEditMode || !isOpen || typeof window === "undefined") {
@@ -304,26 +312,26 @@ export default function PublicRegistrationForm({
     }
 
     try {
-      const savedRaw = localStorage.getItem(storageKey);
-      if (savedRaw) {
-        const draft = JSON.parse(savedRaw);
-        if (draft && typeof draft === "object") {
-          if (draft.teamName !== undefined) setTeamName(draft.teamName);
-          if (draft.captainName !== undefined) setCaptainName(draft.captainName);
-          if (draft.captainEmail !== undefined) setCaptainEmail(draft.captainEmail);
-          if (draft.partnerName !== undefined) setPartnerName(draft.partnerName);
-          if (draft.partnerEmail !== undefined) setPartnerEmail(draft.partnerEmail);
-          if (draft.partnerCpf !== undefined) setPartnerCpf(draft.partnerCpf);
-          if (draft.partnerPhone !== undefined) setPartnerPhone(draft.partnerPhone);
-          if (draft.contact !== undefined) setContact(draft.contact);
-          if (draft.captainCpf !== undefined) setCaptainCpf(draft.captainCpf);
-          if (Array.isArray(draft.athletes)) setAthletes(draft.athletes);
-          if (draft.declaredSkillLevel !== undefined) setDeclaredSkillLevel(draft.declaredSkillLevel);
-          if (draft.customAnswers && typeof draft.customAnswers === "object") {
-            setCustomAnswers(draft.customAnswers);
-          }
-          setHasRestoredDraft(true);
+      cleanExpiredDrafts();
+      const draft = loadDraft<any>(storageKey);
+      if (draft && typeof draft === "object") {
+        if (draft.teamName !== undefined) setTeamName(draft.teamName);
+        if (draft.captainName !== undefined) setCaptainName(draft.captainName);
+        if (draft.captainEmail !== undefined) setCaptainEmail(draft.captainEmail);
+        if (draft.partnerName !== undefined) setPartnerName(draft.partnerName);
+        if (draft.partnerEmail !== undefined) setPartnerEmail(draft.partnerEmail);
+        if (draft.partnerCpf !== undefined) setPartnerCpf(draft.partnerCpf);
+        if (draft.partnerPhone !== undefined) setPartnerPhone(draft.partnerPhone);
+        if (draft.contact !== undefined) setContact(draft.contact);
+        if (draft.captainCpf !== undefined) setCaptainCpf(draft.captainCpf);
+        if (Array.isArray(draft.athletes)) setAthletes(draft.athletes);
+        if (draft.declaredSkillLevel !== undefined) setDeclaredSkillLevel(draft.declaredSkillLevel);
+        if (draft.customAnswers && typeof draft.customAnswers === "object") {
+          setCustomAnswers(draft.customAnswers);
         }
+        setHasRestoredDraft(true);
+      } else {
+        setHasRestoredDraft(false);
       }
     } catch (draftErr) {
       console.warn("Aviso ao recuperar rascunho do formulário de inscrição:", draftErr);
@@ -332,7 +340,7 @@ export default function PublicRegistrationForm({
     }
   }, [isOpen, isEditMode, storageKey]);
 
-  // 3. Salvamento Automático (Auto-Save com Debounce de 500ms)
+  // 3. Salvamento Automático (Auto-Save com Debounce de 500ms e TTL de 2 horas)
   useEffect(() => {
     // Apenas salva após hidratação e quando não está editando inscrição já existente
     if (!isHydratedRef.current || isEditMode || !isOpen || typeof window === "undefined") {
@@ -350,32 +358,27 @@ export default function PublicRegistrationForm({
       Object.keys(customAnswers).length > 0;
 
     const timeoutId = setTimeout(() => {
-      try {
-        if (!hasAnyContent) {
-          localStorage.removeItem(storageKey);
-          return;
-        }
-
-        const draftData = {
-          teamName,
-          captainName,
-          captainEmail,
-          partnerName,
-          partnerEmail,
-          partnerCpf,
-          partnerPhone,
-          contact,
-          captainCpf,
-          athletes,
-          declaredSkillLevel,
-          customAnswers,
-          savedAt: new Date().toISOString(),
-        };
-
-        localStorage.setItem(storageKey, JSON.stringify(draftData));
-      } catch (saveErr) {
-        console.warn("Aviso ao salvar rascunho no localStorage:", saveErr);
+      if (!hasAnyContent) {
+        removeDraft(storageKey);
+        return;
       }
+
+      const draftData = {
+        teamName,
+        captainName,
+        captainEmail,
+        partnerName,
+        partnerEmail,
+        partnerCpf,
+        partnerPhone,
+        contact,
+        captainCpf,
+        athletes,
+        declaredSkillLevel,
+        customAnswers,
+      };
+
+      saveDraft(storageKey, draftData, DRAFT_TTL_MS.REGISTRATION);
     }, 500);
 
     return () => clearTimeout(timeoutId);
@@ -422,9 +425,7 @@ export default function PublicRegistrationForm({
   // Função para limpar rascunho manualmente
   const handleClearDraft = () => {
     try {
-      if (typeof window !== "undefined") {
-        localStorage.removeItem(storageKey);
-      }
+      removeDraft(storageKey);
       setTeamName("");
       setPartnerName("");
       setPartnerEmail("");
@@ -910,11 +911,7 @@ export default function PublicRegistrationForm({
       );
       setCreatedTeam(mappedTeam);
 
-      if (typeof window !== "undefined") {
-        try {
-          localStorage.removeItem(storageKey);
-        } catch { }
-      }
+      removeDraft(storageKey);
 
       try {
         await notifyNewRegistration({

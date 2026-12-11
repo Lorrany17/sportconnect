@@ -2092,30 +2092,43 @@ export async function completeMatchAction(
     const finalRecordedScoreA = isSetsSport ? effectiveSetsA : scoreA;
     const finalRecordedScoreB = isSetsSport ? effectiveSetsB : scoreB;
 
-    const currentUpdate: any = {
-      status: "COMPLETED",
-      score_a: finalRecordedScoreA,
-      score_b: finalRecordedScoreB,
-      sets_a: effectiveSetsA,
-      sets_b: effectiveSetsB,
-      winner_id: finalWinnerId,
-      set_history: params.setHistory || [],
-      sets_history: params.setHistory || [],
-      history: params.setHistory || [],
-      details: {
-        ...existingDetails,
-        sets: params.setHistory || [],
-        historicoSets: params.setHistory || [],
-        rounds: params.detailedScore?.rounds || [],
-      },
-      detailed_score: {
-        sets: params.setHistory || [],
-        historicoSets: params.setHistory || [],
-        rounds: params.detailedScore?.rounds || [],
-      },
-      penalties_a: params.penaltiesA || 0,
-      penalties_b: params.penaltiesB || 0,
-    };
+    const currentUpdate: any =
+      sportType === "FUTSAL"
+        ? {
+            status: "COMPLETED",
+            score_a: finalRecordedScoreA,
+            score_b: finalRecordedScoreB,
+            winner_id: finalWinnerId,
+            penalties_a: params.penaltiesA || 0,
+            penalties_b: params.penaltiesB || 0,
+            details: {
+              ...existingDetails,
+            },
+          }
+        : {
+            status: "COMPLETED",
+            score_a: finalRecordedScoreA,
+            score_b: finalRecordedScoreB,
+            sets_a: effectiveSetsA,
+            sets_b: effectiveSetsB,
+            winner_id: finalWinnerId,
+            set_history: params.setHistory || [],
+            sets_history: params.setHistory || [],
+            history: params.setHistory || [],
+            details: {
+              ...existingDetails,
+              sets: params.setHistory || [],
+              historicoSets: params.setHistory || [],
+              rounds: params.detailedScore?.rounds || [],
+            },
+            detailed_score: {
+              sets: params.setHistory || [],
+              historicoSets: params.setHistory || [],
+              rounds: params.detailedScore?.rounds || [],
+            },
+            penalties_a: params.penaltiesA || 0,
+            penalties_b: params.penaltiesB || 0,
+          };
 
     const { error: updateErr } = await supabase
       .from("matches")

@@ -26,6 +26,8 @@ import { useTournament } from "@/context/TournamentContext";
 import { supabase } from "@/lib/supabase";
 import { formatPhaseName, getMatchRules } from "@/utils/formatMap";
 import { completeMatchAction, resetMatchAction } from "@/app/actions/bracket";
+import FutsalRefereePanel from "@/components/referee/FutsalRefereePanel";
+import { isFutsalSport } from "@/types/futsal";
 
 export interface RefereePanelProps {
   tournamentId?: string;
@@ -79,7 +81,31 @@ const SPORT_META: Record<
   },
 };
 
-export default function RefereePanel({
+export default function RefereePanel(props: RefereePanelProps) {
+  const context = useTournament();
+  const resolvedSportType =
+    props.sportType ||
+    context?.currentSportType ||
+    (context?.currentTournament as any)?.sport_type ||
+    "DOMINO";
+
+  if (isFutsalSport(resolvedSportType)) {
+    return (
+      <FutsalRefereePanel
+        tournamentId={props.tournamentId}
+        matches={props.matches}
+        onStartMatch={props.onStartMatch}
+        onFinishMatch={props.onFinishMatch}
+        onResetMatch={props.onResetMatch}
+        isReadOnly={props.isReadOnly}
+      />
+    );
+  }
+
+  return <StandardRefereePanel {...props} />;
+}
+
+function StandardRefereePanel({
   tournamentId: propTournamentId,
   matches,
   onUpdateScore,

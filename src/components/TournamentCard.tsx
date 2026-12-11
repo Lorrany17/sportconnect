@@ -1,11 +1,16 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { MapPin, Calendar, Users, Trophy, ArrowRight, Layers, PlayCircle, CheckCircle } from "lucide-react";
 import { Tournament, SportType } from "@/types";
-import { DEFAULT_COVERS, SPORT_SELECT_OPTIONS } from "@/components/CreateTournamentForm";
+import {
+  DEFAULT_COVERS,
+  SPORT_SELECT_OPTIONS,
+  SPORT_FALLBACK_GRADIENTS,
+  resolveTournamentCover,
+} from "@/components/CreateTournamentForm";
 import { translateTournamentFormat, formatTournamentDate } from "@/utils/formatMap";
 
 export interface TournamentCardProps {
@@ -14,7 +19,12 @@ export interface TournamentCardProps {
 
 export default function TournamentCard({ tournament }: TournamentCardProps) {
   const sportType: SportType = tournament.sport_type || "DOMINO";
-  const coverImage = tournament.cover_url || DEFAULT_COVERS[sportType] || DEFAULT_COVERS.DOMINO;
+  const coverImage = resolveTournamentCover(tournament.cover_url, sportType);
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [coverImage]);
 
   // Formatação de data
   const formatDate = (dateString?: string, timeString?: string) => {
@@ -122,14 +132,25 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
       <div>
         {/* Imagem de Capa (Metade Superior) */}
         <div className="relative h-48 w-full overflow-hidden bg-zinc-900">
-          <Image
-            src={coverImage}
-            alt={tournament.name}
-            fill
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
-            unoptimized={coverImage.startsWith("data:") || coverImage.startsWith("blob:")}
-          />
+          {imgError ? (
+            <div
+              className={`absolute inset-0 bg-gradient-to-br ${SPORT_FALLBACK_GRADIENTS[sportType] || SPORT_FALLBACK_GRADIENTS.DOMINO} flex items-center justify-center`}
+            >
+              <span className="text-6xl opacity-25 select-none">
+                {sportMeta?.icon || "🏆"}
+              </span>
+            </div>
+          ) : (
+            <Image
+              src={coverImage}
+              alt={tournament.name}
+              fill
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              className="object-cover transition-transform duration-500 group-hover:scale-105"
+              unoptimized={coverImage.startsWith("data:") || coverImage.startsWith("blob:")}
+              onError={() => setImgError(true)}
+            />
+          )}
           {/* Overlay gradiente escuro para legibilidade */}
           <div className="absolute inset-0 bg-gradient-to-t from-[#1a1a1a] via-transparent to-black/50" />
 

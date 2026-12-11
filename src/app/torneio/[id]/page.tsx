@@ -38,7 +38,12 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthProvider";
 import { useTournament } from "@/context/TournamentContext";
 import { Tournament, SportType, Team } from "@/types";
-import { DEFAULT_COVERS, SPORT_SELECT_OPTIONS } from "@/components/CreateTournamentForm";
+import {
+  DEFAULT_COVERS,
+  SPORT_SELECT_OPTIONS,
+  SPORT_FALLBACK_GRADIENTS,
+  resolveTournamentCover,
+} from "@/components/CreateTournamentForm";
 import PublicRegistrationForm from "@/components/PublicRegistrationForm";
 import PublicHeader from "@/components/PublicHeader";
 import PixCheckoutForm from "@/components/PixCheckoutForm";
@@ -76,6 +81,11 @@ export default function DetalhesTorneioPage() {
   // Ref e estado para geração do cartaz de compartilhamento (WhatsApp / Stories)
   const showcaseRef = useRef<HTMLDivElement>(null);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
+  const [coverImgError, setCoverImgError] = useState<boolean>(false);
+
+  useEffect(() => {
+    setCoverImgError(false);
+  }, [tournament?.cover_url, tournament?.sport_type]);
 
   // Verificação de inscrição do usuário autenticado no torneio
   useEffect(() => {
@@ -653,7 +663,7 @@ export default function DetalhesTorneioPage() {
   }
 
   const sportType: SportType = tournament.sport_type || "DOMINO";
-  const coverImage = tournament.cover_url || DEFAULT_COVERS[sportType] || DEFAULT_COVERS.DOMINO;
+  const coverImage = resolveTournamentCover(tournament.cover_url, sportType);
   const sportMeta = SPORT_SELECT_OPTIONS.find((s) => s.id === sportType);
 
   // Status Badge
@@ -855,11 +865,22 @@ export default function DetalhesTorneioPage() {
             className={`relative w-full flex flex-col justify-end ${isGenerating ? "h-[340px] shrink-0" : "min-h-72 sm:min-h-96 overflow-hidden"
               } bg-zinc-950`}
           >
-            <img
-              src={coverImage}
-              alt={tournament.name}
-              className="absolute inset-0 w-full h-full object-cover"
-            />
+            {coverImgError ? (
+              <div
+                className={`absolute inset-0 bg-gradient-to-br ${SPORT_FALLBACK_GRADIENTS[sportType] || SPORT_FALLBACK_GRADIENTS.DOMINO} flex items-center justify-center`}
+              >
+                <span className="text-7xl opacity-20 select-none">
+                  {sportMeta?.icon || "🏆"}
+                </span>
+              </div>
+            ) : (
+              <img
+                src={coverImage}
+                alt={tournament.name}
+                onError={() => setCoverImgError(true)}
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+            )}
             {/* Gradiente Escuro Sobreposto com foco nas cores SportConnect e alto contraste */}
             <div
               className={`absolute inset-0 ${isGenerating

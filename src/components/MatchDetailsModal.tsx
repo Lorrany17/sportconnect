@@ -14,6 +14,7 @@ import {
 import { Tournament, Team, SportType, Match, SetScore } from "@/types";
 import { useTournament, getFriendlyIdFromUuid } from "@/context/TournamentContext";
 import { supabase } from "@/lib/supabase";
+import FutsalMatchDetails from "@/components/bracket/FutsalMatchDetails";
 
 export type DbMatchRow = Match;
 
@@ -837,43 +838,15 @@ export default function MatchDetailsModal({
 
             {/* Futsal */}
             {isFutsal && (
-              <div className="space-y-2">
-                <div className="bg-[#18181c] border border-zinc-800 rounded-xl p-3.5 flex items-center justify-between">
-                  <div>
-                    <span className="text-xs font-bold text-zinc-200 block">Tempo Regulamentar</span>
-                    <span className="text-[11px] text-zinc-400">Gols de jogo</span>
-                  </div>
-                  <div className="flex items-center gap-2 font-mono text-sm font-black px-3 py-1 rounded-lg bg-zinc-900 border border-zinc-800">
-                    <span className={score1 > score2 ? "text-emerald-400" : "text-zinc-300"}>
-                      {score1}
-                    </span>
-                    <span className="text-zinc-600">-</span>
-                    <span className={score2 > score1 ? "text-emerald-400" : "text-zinc-300"}>
-                      {score2}
-                    </span>
-                  </div>
-                </div>
-
-                {penA !== null && penB !== null && (penA > 0 || penB > 0) && (
-                  <div className="bg-[#18181c] border border-amber-500/30 bg-amber-500/5 rounded-xl p-3.5 flex items-center justify-between">
-                    <div>
-                      <span className="text-xs font-bold text-amber-300 block">Disputa de Pênaltis</span>
-                      <span className="text-[11px] text-zinc-400">
-                        Vencedor nos pênaltis: {penA > penB ? team1Name : team2Name}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 font-mono text-sm font-black px-3 py-1 rounded-lg bg-zinc-900 border border-zinc-800">
-                      <span className={penA > penB ? "text-emerald-400" : "text-zinc-300"}>
-                        {penA}
-                      </span>
-                      <span className="text-zinc-600">-</span>
-                      <span className={penB > penA ? "text-emerald-400" : "text-zinc-300"}>
-                        {penB}
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <FutsalMatchDetails
+                match={liveMatch}
+                team1Name={team1Name}
+                team2Name={team2Name}
+                score1={score1}
+                score2={score2}
+                penA={penA}
+                penB={penB}
+              />
             )}
 
             {/* Dominó */}
