@@ -445,7 +445,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const resetPassword = async (email: string) => {
-    return await supabase.auth.resetPasswordForEmail(email);
+    const origin =
+      typeof window !== "undefined" && window.location?.origin
+        ? window.location.origin
+        : process.env.NEXT_PUBLIC_SITE_URL || "";
+    const redirectUrl = origin ? `${origin.replace(/\/+$/, "")}/atualizar-senha` : undefined;
+    return await supabase.auth.resetPasswordForEmail(
+      email,
+      redirectUrl ? { redirectTo: redirectUrl } : undefined
+    );
   };
 
   const updatePassword = async (newPassword: string) => {
@@ -464,16 +472,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Renderiza um loader/spinner moderno caso o estado inicial de autenticação ainda esteja carregando
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0f0f0f] flex flex-col items-center justify-center gap-4 text-[#e4e4e7] select-none">
+      <div className="min-h-screen bg-canvas flex flex-col items-center justify-center gap-4 text-primary select-none">
         <div className="relative flex items-center justify-center">
-          <div className="w-12 h-12 rounded-full border-2 border-zinc-800 border-t-[#00a2ff] animate-spin" />
+          <div className="w-12 h-12 rounded-full border-2 border-strong border-t-[#00a2ff] animate-spin" />
           <div className="absolute w-6 h-6 rounded-full bg-[#00a2ff]/10 blur-sm" />
         </div>
         <div className="flex flex-col items-center gap-1 text-center">
-          <span className="text-xs font-black tracking-widest uppercase text-zinc-300">
+          <span className="text-xs font-black tracking-widest uppercase text-secondary">
             SportConnect
           </span>
-          <span className="text-[11px] text-zinc-500 font-medium">
+          <span className="text-[11px] text-muted font-medium">
             Carregando autenticação...
           </span>
         </div>

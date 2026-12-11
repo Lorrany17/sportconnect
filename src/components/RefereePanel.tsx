@@ -23,10 +23,12 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useTournament } from "@/context/TournamentContext";
+import { supabase } from "@/lib/supabase";
 import { formatPhaseName, getMatchRules } from "@/utils/formatMap";
-import { resetMatchAction } from "@/app/actions/bracket";
+import { completeMatchAction, resetMatchAction } from "@/app/actions/bracket";
 
 export interface RefereePanelProps {
+  tournamentId?: string;
   matches: Match[];
   onUpdateScore: (
     matchId: string,
@@ -78,6 +80,7 @@ const SPORT_META: Record<
 };
 
 export default function RefereePanel({
+  tournamentId: propTournamentId,
   matches,
   onUpdateScore,
   onSubtractPoint,
@@ -90,6 +93,11 @@ export default function RefereePanel({
 }: RefereePanelProps) {
   const context = useTournament();
   const router = useRouter();
+  const activeTournamentId =
+    propTournamentId ||
+    context?.currentTournament?.id ||
+    context?.currentTournamentId ||
+    "";
   const currentSportType: SportType = sportType || context?.currentSportType || "DOMINO";
   const handleScorePoint = context?.handleScorePoint;
 
@@ -97,6 +105,298 @@ export default function RefereePanel({
   const [doublePoints, setDoublePoints] = useState<boolean>(false);
   const [isFinishing, setIsFinishing] = useState<boolean>(false);
   const [isResetting, setIsResetting] = useState<boolean>(false);
+  const [directMatches, setDirectMatches] = useState<Match[]>([]);
+
+  // Optimistic UI & Debounced Sync State (0ms latency for rapid scoring)
+  const [optimisticMatches, setOptimisticMatches] = useState<Record<string, Match>>({});
+  const optimisticMatchesRef = React.useRef<Record<string, Match>>({});
+  const saveTimersRef = React.useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const inFlightSavesRef = React.useRef<Record<string, boolean>>({});
+  const queuedMatchSaveRef = React.useRef<Record<string, Match>>({});
+  const mutationVersionRef = React.useRef<Record<string, number>>({});
+  const lastMutationTimeRef = React.useRef<Record<string, number>>({});
+  const [scoreSyncStatus, setScoreSyncStatus] = useState<"IDLE" | "SAVING" | "SYNCED" | "ERROR">("IDLE");
+  const [lastFailedMatch, setLastFailedMatch] = useState<Match | null>(null);
+
+  const persistSingleMatchToSupabase = React.useCallback(async (matchToSave: Match) => {
+    const key = matchToSave.id;
+    const dbId = (matchToSave as any).uuid || (matchToSave as any).db_id || matchToSave.id;
+    if (!dbId) return;
+
+    if (inFlightSavesRef.current[key]) {
+      queuedMatchSaveRef.current[key] = matchToSave;
+      return;
+    }
+
+    inFlightSavesRef.current[key] = true;
+    const versionAtStart = mutationVersionRef.current[key] || 0;
+    setScoreSyncStatus("SAVING");
+
+    try {
+      const cleanSets = matchToSave.historicoSets || matchToSave.sets_history || [];
+      const existingDetails =
+        matchToSave.details && typeof matchToSave.details === "object"
+          ? matchToSave.details
+          : {};
+      const mergedDetails = {
+        ...existingDetails,
+        sets: cleanSets,
+        historicoSets: cleanSets,
+        rounds: matchToSave.detailedScore?.rounds || [],
+      };
+      const mergedDetailedScore = {
+        sets: cleanSets,
+        historicoSets: cleanSets,
+        rounds: matchToSave.detailedScore?.rounds || [],
+      };
+
+      const payload: Record<string, any> = {
+        score_a: matchToSave.scoreA ?? 0,
+        score_b: matchToSave.scoreB ?? 0,
+        sets_a: matchToSave.setsA ?? matchToSave.setsVencidosTimeA ?? 0,
+        sets_b: matchToSave.setsB ?? matchToSave.setsVencidosTimeB ?? 0,
+        status: matchToSave.status,
+        penalties_a: matchToSave.penaltiesA ?? 0,
+        penalties_b: matchToSave.penaltiesB ?? 0,
+        details: mergedDetails,
+        detailed_score: mergedDetailedScore,
+      };
+
+      let { error } = await supabase.from("matches").update(payload).eq("id", dbId);
+      if (error) {
+        const retryRes = await supabase
+          .from("matches")
+          .update({
+            score_a: payload.score_a,
+            score_b: payload.score_b,
+            sets_a: payload.sets_a,
+            sets_b: payload.sets_b,
+            status: payload.status,
+          })
+          .eq("id", dbId);
+        error = retryRes.error;
+      }
+
+      if (error) {
+        throw error;
+      }
+
+      setLastFailedMatch(null);
+      if ((mutationVersionRef.current[key] || 0) === versionAtStart && !queuedMatchSaveRef.current[key]) {
+        setScoreSyncStatus("SYNCED");
+      }
+    } catch (err) {
+      console.error("[RefereePanel] Erro ao sincronizar placar da partida:", err);
+      setLastFailedMatch(matchToSave);
+      setScoreSyncStatus("ERROR");
+    } finally {
+      inFlightSavesRef.current[key] = false;
+      const nextQueued = queuedMatchSaveRef.current[key];
+      if (nextQueued) {
+        delete queuedMatchSaveRef.current[key];
+        await persistSingleMatchToSupabase(nextQueued);
+      }
+    }
+  }, []);
+
+  const scheduleOptimisticMatchSave = React.useCallback(
+    (updatedMatch: Match, immediate = false) => {
+      const key = updatedMatch.id;
+      mutationVersionRef.current[key] = (mutationVersionRef.current[key] || 0) + 1;
+      lastMutationTimeRef.current[key] = Date.now();
+      optimisticMatchesRef.current[key] = updatedMatch;
+      setOptimisticMatches((prev) => ({ ...prev, [key]: updatedMatch }));
+      setScoreSyncStatus("SAVING");
+
+      if (saveTimersRef.current[key]) {
+        clearTimeout(saveTimersRef.current[key]);
+        delete saveTimersRef.current[key];
+      }
+
+      if (immediate) {
+        void persistSingleMatchToSupabase(updatedMatch);
+      } else {
+        saveTimersRef.current[key] = setTimeout(() => {
+          delete saveTimersRef.current[key];
+          const latest = optimisticMatchesRef.current[key] || updatedMatch;
+          void persistSingleMatchToSupabase(latest);
+        }, 300);
+      }
+    },
+    [persistSingleMatchToSupabase]
+  );
+
+  const flushPendingMatchSave = React.useCallback(
+    async (matchId: string) => {
+      if (saveTimersRef.current[matchId]) {
+        clearTimeout(saveTimersRef.current[matchId]);
+        delete saveTimersRef.current[matchId];
+      }
+      const latest = optimisticMatchesRef.current[matchId];
+      if (latest) {
+        await persistSingleMatchToSupabase(latest);
+      }
+    },
+    [persistSingleMatchToSupabase]
+  );
+
+  // Sincroniza o torneio ativo no contexto e busca confrontos estritamente filtrados por tournament_id
+  React.useEffect(() => {
+    setSelectedMatchId("");
+    setDirectMatches([]);
+
+    if (!activeTournamentId) return;
+
+    if (context?.currentTournamentId !== activeTournamentId && context?.setCurrentTournamentId) {
+      context.setCurrentTournamentId(activeTournamentId);
+    }
+
+    let isMounted = true;
+
+    const fetchActiveTournamentMatches = async () => {
+      try {
+        const [{ data: teamsRows }, { data: matchesRows }] = await Promise.all([
+          supabase
+            .from("teams")
+            .select("*")
+            .eq("tournament_id", activeTournamentId),
+          supabase
+            .from("matches")
+            .select("*, detailed_score, details")
+            .eq("tournament_id", activeTournamentId),
+        ]);
+
+        if (!isMounted || !matchesRows) return;
+
+        const teamsLookup = new Map<string, { id: string; name: string; players: string[]; createdAt: string }>();
+        (teamsRows || []).forEach((t: any) => {
+          teamsLookup.set(t.id, {
+            id: t.id,
+            name: t.name || "Equipe",
+            players: [t.player1 || "Jogador 1", t.player2 || ""].filter(Boolean),
+            createdAt: t.created_at || "",
+          });
+        });
+
+        const mapped: Match[] = matchesRows.map((dbM: any, idx: number) => {
+          const rawA = dbM.team_a_id || dbM.team1_id || null;
+          const rawB = dbM.team_b_id || dbM.team2_id || null;
+          const tA = (rawA && teamsLookup.get(rawA)) || {
+            id: rawA || `placeholder-${dbM.id}-A`,
+            name: rawA ? `Equipe #${String(rawA).slice(0, 6)}` : "A definir",
+            players: [],
+            createdAt: "",
+          };
+          const tB = (rawB && teamsLookup.get(rawB)) || {
+            id: rawB || `placeholder-${dbM.id}-B`,
+            name: rawB ? `Equipe #${String(rawB).slice(0, 6)}` : "A definir",
+            players: [],
+            createdAt: "",
+          };
+          const status = dbM.status as Match["status"];
+          const isSched =
+            status === "SCHEDULED" ||
+            (status as string) === "AGENDADA" ||
+            (status as string) === "PROGRAMADA";
+          const sA = isSched ? 0 : Number(dbM.score_a || 0);
+          const sB = isSched ? 0 : Number(dbM.score_b || 0);
+          const stA = isSched ? 0 : Number(dbM.sets_a || 0);
+          const stB = isSched ? 0 : Number(dbM.sets_b || 0);
+          const tableNum =
+            Number(dbM.details?.table_number || dbM.details?.match_order || dbM.match_order) ||
+            idx + 1;
+
+          return {
+            id: dbM.id,
+            uuid: dbM.id,
+            db_id: dbM.id,
+            tournamentId: dbM.tournament_id,
+            phase: dbM.phase || (dbM.group_name ? `Grupo ${dbM.group_name}` : "KNOCKOUT"),
+            group_name: dbM.group_name || null,
+            status,
+            teamA: tA,
+            teamB: tB,
+            team_a_id: rawA,
+            team_b_id: rawB,
+            team1_id: rawA,
+            team2_id: rawB,
+            scoreA: sA,
+            scoreB: sB,
+            score_a: sA,
+            score_b: sB,
+            setsA: stA,
+            setsB: stB,
+            sets_a: stA,
+            sets_b: stB,
+            setsVencidosTimeA: stA,
+            setsVencidosTimeB: stB,
+            penaltiesA: isSched ? 0 : Number(dbM.penalties_a ?? 0),
+            penaltiesB: isSched ? 0 : Number(dbM.penalties_b ?? 0),
+            penalties_a: isSched ? 0 : Number(dbM.penalties_a ?? 0),
+            penalties_b: isSched ? 0 : Number(dbM.penalties_b ?? 0),
+            tableNumber: tableNum,
+            round: dbM.round,
+            match_order: dbM.match_order ?? dbM.details?.match_order,
+            next_match_id: dbM.next_match_id,
+            winnerId: isSched ? undefined : (dbM.winner_id || undefined),
+            winner_id: dbM.winner_id || null,
+            details: dbM.details || undefined,
+            detailed_score: dbM.detailed_score || null,
+            detailedScore: dbM.detailed_score || { rounds: [], sets: [] },
+            sets_history:
+              dbM.sets_history ||
+              dbM.set_history ||
+              dbM.detailed_score?.sets ||
+              dbM.details?.sets ||
+              [],
+            historicoSets:
+              dbM.sets_history ||
+              dbM.set_history ||
+              dbM.detailed_score?.sets ||
+              dbM.details?.sets ||
+              [],
+          };
+        });
+
+        setDirectMatches(mapped);
+      } catch (err) {
+        console.warn("[RefereePanel] Aviso ao buscar confrontos do torneio ativo:", err);
+      }
+    };
+
+    fetchActiveTournamentMatches();
+
+    const channel = supabase
+      .channel(`referee-matches-${activeTournamentId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "matches",
+          filter: `tournament_id=eq.${activeTournamentId}`,
+        },
+        (payload: any) => {
+          const changedId = payload?.new?.id || payload?.old?.id;
+          // Protege contra sobrescrita de Realtime na partida ativa enquanto houver salvamento local pendente/recente
+          if (
+            changedId &&
+            (saveTimersRef.current[changedId] ||
+              inFlightSavesRef.current[changedId] ||
+              Date.now() - (lastMutationTimeRef.current[changedId] || 0) < 4000)
+          ) {
+            return;
+          }
+          fetchActiveTournamentMatches();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      isMounted = false;
+      supabase.removeChannel(channel);
+    };
+  }, [activeTournamentId]);
 
   const meta = SPORT_META[currentSportType] || SPORT_META.DOMINO;
 
@@ -153,12 +453,65 @@ export default function RefereePanel({
     return true;
   };
 
+  // Garante filtro estrito pelo activeTournamentId e prioriza mata-mata / jogos prontos no topo
+  const tournamentMatches = useMemo(() => {
+    const propMatchesForTour = activeTournamentId
+      ? matches.filter((m) => m.tournamentId === activeTournamentId)
+      : matches;
+
+    const byId = new Map<string, Match>();
+    directMatches.forEach((dm) => byId.set(String(dm.uuid || dm.id), dm));
+    propMatchesForTour.forEach((pm) => byId.set(String((pm as any).uuid || pm.id), pm));
+
+    // Aplica camada Optimistic UI (0ms) por cima de qualquer estado externo/banco
+    Object.values(optimisticMatches).forEach((om) => {
+      if (!activeTournamentId || !om.tournamentId || om.tournamentId === activeTournamentId) {
+        const key = String((om as any).uuid || om.id);
+        byId.set(key, om);
+        byId.set(om.id, om);
+      }
+    });
+
+    if (byId.size > 0) {
+      return Array.from(new Set(byId.values()));
+    }
+    return activeTournamentId ? [] : matches;
+  }, [matches, directMatches, optimisticMatches, activeTournamentId]);
+
+  const isKnockoutPhaseMatch = (m: Match): boolean => {
+    if ((m as any).group_name) return false;
+    const ph = String(m.phase || "").toUpperCase().trim();
+    return (
+      ph !== "GROUP_STAGE" &&
+      ph !== "LEAGUE" &&
+      !ph.startsWith("GROUP") &&
+      !ph.includes("GRUPO")
+    );
+  };
+
+  const sortMatchesForReferee = (list: Match[]): Match[] => {
+    return [...list].sort((a, b) => {
+      // Prioriza confrontos do Mata-Mata (Semifinais, Final, 3º Lugar) sobre Fase de Grupos
+      const aKo = isKnockoutPhaseMatch(a) ? 0 : 1;
+      const bKo = isKnockoutPhaseMatch(b) ? 0 : 1;
+      if (aKo !== bKo) return aKo - bKo;
+
+      const aRound = Number(a.round || 1);
+      const bRound = Number(b.round || 1);
+      if (aRound !== bRound) return aRound - bRound;
+
+      const aOrder = Number(a.match_order ?? (a.details as any)?.match_order ?? a.tableNumber ?? 0);
+      const bOrder = Number(b.match_order ?? (b.details as any)?.match_order ?? b.tableNumber ?? 0);
+      return aOrder - bOrder;
+    });
+  };
+
   const playableMatches = useMemo(() => {
-    const filtered = matches.filter(isPlayableRefereeMatch);
+    const filtered = tournamentMatches.filter(isPlayableRefereeMatch);
     const seen = new Set<string>();
     const unique: Match[] = [];
     for (const m of filtered) {
-      const key = String(m.id || (m as any).uuid || "").trim();
+      const key = String((m as any).uuid || m.id || "").trim();
       if (!key) {
         unique.push(m);
         continue;
@@ -167,8 +520,8 @@ export default function RefereePanel({
       seen.add(key);
       unique.push(m);
     }
-    return unique;
-  }, [matches]);
+    return sortMatchesForReferee(unique);
+  }, [tournamentMatches]);
 
   const activeMatches = useMemo(
     () => playableMatches.filter((m) => m.status === "LIVE" || m.status === "IN_PROGRESS"),
@@ -198,7 +551,9 @@ export default function RefereePanel({
     }
   }, [playableMatches, activeMatches, pendingMatches, completedMatches, selectedMatchId]);
 
-  const selectedMatch = playableMatches.find((m) => m.id === selectedMatchId) || matches.find((m) => m.id === selectedMatchId);
+  const selectedMatch =
+    playableMatches.find((m) => m.id === selectedMatchId) ||
+    tournamentMatches.find((m) => m.id === selectedMatchId);
 
   const activeMatchRules = getMatchRules(
     context?.currentTournament,
@@ -355,40 +710,135 @@ export default function RefereePanel({
     }
   }
 
-  // Multi-sport Point Handler (Gols, Pênaltis, Sets, Pontos corridos)
+  // Multi-sport Point Handler (0ms Optimistic UI + Debounced Single-Row Persistence)
   const handlePointClick = (slot: "A" | "B", delta: number, isPenalty: boolean = false) => {
     if (!selectedMatch || isMatchFinished) return;
 
-    if (handleScorePoint) {
-      handleScorePoint(selectedMatch.id, slot, delta, isPenalty);
-      return;
-    }
+    const baseMatch = optimisticMatchesRef.current[selectedMatch.id] || selectedMatch;
+    const isTeamA = slot === "A";
+    const curScoreA = baseMatch.scoreA ?? baseMatch.score_a ?? 0;
+    const curScoreB = baseMatch.scoreB ?? baseMatch.score_b ?? 0;
+    const curSetsA = baseMatch.setsA ?? baseMatch.setsVencidosTimeA ?? baseMatch.sets_a ?? 0;
+    const curSetsB = baseMatch.setsB ?? baseMatch.setsVencidosTimeB ?? baseMatch.sets_b ?? 0;
+    const curPenA = baseMatch.penaltiesA ?? (baseMatch as any).penalties_a ?? 0;
+    const curPenB = baseMatch.penaltiesB ?? (baseMatch as any).penalties_b ?? 0;
+    const curSetsList = Array.isArray(baseMatch.historicoSets)
+      ? baseMatch.historicoSets
+      : Array.isArray(baseMatch.sets_history)
+      ? baseMatch.sets_history
+      : [];
+
+    const buildUpdatedMatch = (patch: Partial<Match>, setsArr = curSetsList): Match => {
+      const nextSA = patch.scoreA !== undefined ? patch.scoreA : curScoreA;
+      const nextSB = patch.scoreB !== undefined ? patch.scoreB : curScoreB;
+      const nextStA = patch.setsA !== undefined ? patch.setsA : curSetsA;
+      const nextStB = patch.setsB !== undefined ? patch.setsB : curSetsB;
+      const nextPA = patch.penaltiesA !== undefined ? patch.penaltiesA : curPenA;
+      const nextPB = patch.penaltiesB !== undefined ? patch.penaltiesB : curPenB;
+      const roundsArr = patch.detailedScore?.rounds || baseMatch.detailedScore?.rounds || [];
+
+      return {
+        ...baseMatch,
+        ...patch,
+        scoreA: nextSA,
+        scoreB: nextSB,
+        score_a: nextSA,
+        score_b: nextSB,
+        setsA: nextStA,
+        setsB: nextStB,
+        sets_a: nextStA,
+        sets_b: nextStB,
+        setsVencidosTimeA: nextStA,
+        setsVencidosTimeB: nextStB,
+        penaltiesA: nextPA,
+        penaltiesB: nextPB,
+        penalties_a: nextPA,
+        penalties_b: nextPB,
+        historicoSets: setsArr,
+        sets_history: setsArr,
+        set_history: setsArr,
+        detailedScore: {
+          rounds: roundsArr,
+        },
+        detailed_score: {
+          sets: setsArr,
+          historicoSets: setsArr,
+          rounds: roundsArr,
+        },
+      };
+    };
 
     if (currentSportType === "FUTSAL") {
       if (isPenalty) {
-        const nextPenA = slot === "A" ? Math.max(0, (selectedMatch.penaltiesA || 0) + delta) : selectedMatch.penaltiesA || 0;
-        const nextPenB = slot === "B" ? Math.max(0, (selectedMatch.penaltiesB || 0) + delta) : selectedMatch.penaltiesB || 0;
-        onUpdateScore(selectedMatch.id, selectedMatch.scoreA, selectedMatch.scoreB, {
-          penaltiesA: nextPenA,
-          penaltiesB: nextPenB,
-        });
+        const nextPenA = isTeamA ? Math.max(0, curPenA + delta) : curPenA;
+        const nextPenB = !isTeamA ? Math.max(0, curPenB + delta) : curPenB;
+        const updated = buildUpdatedMatch({ penaltiesA: nextPenA, penaltiesB: nextPenB });
+        scheduleOptimisticMatchSave(updated, false);
       } else {
-        const nextScoreA = slot === "A" ? Math.max(0, selectedMatch.scoreA + delta) : selectedMatch.scoreA;
-        const nextScoreB = slot === "B" ? Math.max(0, selectedMatch.scoreB + delta) : selectedMatch.scoreB;
-        onUpdateScore(selectedMatch.id, nextScoreA, nextScoreB);
+        const nextScoreA = isTeamA ? Math.max(0, curScoreA + delta) : curScoreA;
+        const nextScoreB = !isTeamA ? Math.max(0, curScoreB + delta) : curScoreB;
+        const updated = buildUpdatedMatch({ scoreA: nextScoreA, scoreB: nextScoreB });
+        scheduleOptimisticMatchSave(updated, false);
       }
-    } else if (currentSportType === "PING_PONG" || currentSportType === "VOLEI") {
-      const nextScoreA = slot === "A" ? Math.max(0, selectedMatch.scoreA + delta) : selectedMatch.scoreA;
-      const nextScoreB = slot === "B" ? Math.max(0, selectedMatch.scoreB + delta) : selectedMatch.scoreB;
-      onUpdateScore(selectedMatch.id, nextScoreA, nextScoreB);
-    } else {
-      // Domino
-      const teamId = slot === "A" ? selectedMatch.teamA.id : selectedMatch.teamB.id;
+      return;
+    }
+
+    if (currentSportType === "PING_PONG" || currentSportType === "VOLEI") {
       if (delta < 0) {
-        onSubtractPoint(selectedMatch.id, teamId);
-      } else {
-        handleAddPoints(teamId, delta);
+        const nextScoreA = isTeamA ? Math.max(0, curScoreA - 1) : curScoreA;
+        const nextScoreB = !isTeamA ? Math.max(0, curScoreB - 1) : curScoreB;
+        const updated = buildUpdatedMatch({ scoreA: nextScoreA, scoreB: nextScoreB });
+        scheduleOptimisticMatchSave(updated, false);
+        return;
       }
+
+      const nextScoreA = isTeamA ? curScoreA + delta : curScoreA;
+      const nextScoreB = !isTeamA ? curScoreB + delta : curScoreB;
+
+      const completedSets = curSetsA + curSetsB;
+      const targetPoints =
+        currentSportType === "PING_PONG"
+          ? activeMatchRules.pointsPerSet || 11
+          : completedSets === 4
+          ? activeMatchRules.tieBreakPoints || 15
+          : activeMatchRules.pointsPerSet || 25;
+
+      const hasWonSetA = nextScoreA >= targetPoints && nextScoreA - nextScoreB >= 2;
+      const hasWonSetB = nextScoreB >= targetPoints && nextScoreB - nextScoreA >= 2;
+
+      if (hasWonSetA || hasWonSetB) {
+        const currentSetNum = curSetsList.length + 1;
+        const newHistorico = [
+          ...curSetsList,
+          { setNumber: currentSetNum, scoreA: nextScoreA, scoreB: nextScoreB },
+        ];
+        const nextSetsA = curSetsA + (hasWonSetA ? 1 : 0);
+        const nextSetsB = curSetsB + (hasWonSetB ? 1 : 0);
+        const updated = buildUpdatedMatch(
+          {
+            scoreA: 0,
+            scoreB: 0,
+            setsA: nextSetsA,
+            setsB: nextSetsB,
+          },
+          newHistorico
+        );
+        // Flush imediato ao fechar um set
+        scheduleOptimisticMatchSave(updated, true);
+        return;
+      }
+
+      const updated = buildUpdatedMatch({ scoreA: nextScoreA, scoreB: nextScoreB });
+      scheduleOptimisticMatchSave(updated, false);
+      return;
+    }
+
+    // Domino
+    const teamId = slot === "A" ? baseMatch.teamA.id : baseMatch.teamB.id;
+    if (delta < 0) {
+      onSubtractPoint(baseMatch.id, teamId);
+    } else {
+      handleAddPoints(teamId, delta);
     }
   };
 
@@ -430,23 +880,135 @@ export default function RefereePanel({
     if (!selectedMatch || !isMatchFinished || isFinishing) return;
     setIsFinishing(true);
     try {
+      const authMatch = optimisticMatchesRef.current[selectedMatch.id] || selectedMatch;
       const isSetsSport = currentSportType === "PING_PONG" || currentSportType === "VOLEI" || isBestOf3;
-      const team1_id = selectedMatch.teamA.id;
-      const team2_id = selectedMatch.teamB.id;
+      const team1_id = authMatch.teamA.id;
+      const team2_id = authMatch.teamB.id;
+
+      let finalSetsA = Number(authMatch.setsA ?? authMatch.setsVencidosTimeA ?? authMatch.sets_a ?? setsA ?? 0);
+      let finalSetsB = Number(authMatch.setsB ?? authMatch.setsVencidosTimeB ?? authMatch.sets_b ?? setsB ?? 0);
+      const historySets =
+        Array.isArray(authMatch.historicoSets) && authMatch.historicoSets.length > 0
+          ? authMatch.historicoSets
+          : selectedMatchSets || [];
+
+      if (isSetsSport && finalSetsA === 0 && finalSetsB === 0 && historySets.length > 0) {
+        for (const s of historySets) {
+          const sA = Number(s?.scoreA ?? s?.score_a ?? 0);
+          const sB = Number(s?.scoreB ?? s?.score_b ?? 0);
+          if (sA > sB) finalSetsA++;
+          else if (sB > sA) finalSetsB++;
+        }
+      }
+
+      const finalScoreA = isSetsSport ? finalSetsA : Number(authMatch.scoreA ?? authMatch.score_a ?? scoreA ?? 0);
+      const finalScoreB = isSetsSport ? finalSetsB : Number(authMatch.scoreB ?? authMatch.score_b ?? scoreB ?? 0);
+
       const calculatedWinnerId = isSetsSport
-        ? (setsA > setsB ? team1_id : team2_id)
-        : (scoreA > scoreB ? team1_id : team2_id);
+        ? finalSetsA > finalSetsB
+          ? team1_id
+          : team2_id
+        : finalScoreA > finalScoreB
+        ? team1_id
+        : team2_id;
       const winnerId = calculatedWinnerId || matchWinnerId;
 
-      await onFinishMatch(selectedMatch.id, winnerId);
+      if (!winnerId) {
+        throw new Error("Não foi possível identificar o vencedor da partida.");
+      }
 
-      // Sincronização do Frontend (Client-Side):
-      // Força o router a revalidar os Server Components e atualizar o chaveamento imediatamente
+      // Cancela qualquer timer pendente para esta partida antes de oficializar
+      if (saveTimersRef.current[selectedMatch.id]) {
+        clearTimeout(saveTimersRef.current[selectedMatch.id]);
+        delete saveTimersRef.current[selectedMatch.id];
+      }
+
+      const dbMatchUuid =
+        (authMatch as any).uuid ||
+        (authMatch as any).db_id ||
+        authMatch.id;
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData?.session?.access_token;
+
+      // 1. Executa a Server Action cirúrgica (atualiza apenas a partida atual + avança vencedor/perdedor)
+      const res = await completeMatchAction({
+        matchId: dbMatchUuid,
+        scoreA: finalScoreA,
+        scoreB: finalScoreB,
+        setsA: finalSetsA,
+        setsB: finalSetsB,
+        winnerId,
+        sportType: currentSportType,
+        setHistory: historySets,
+        detailedScore: authMatch.detailedScore || { rounds: [] },
+        penaltiesA: authMatch.penaltiesA ?? 0,
+        penaltiesB: authMatch.penaltiesB ?? 0,
+        userAuthToken: token,
+      });
+
+      if (!res.success) {
+        throw new Error(res.error || "Erro ao oficializar resultado da partida no servidor.");
+      }
+
+      // 2. Atualiza o estado local imediatamente para COMPLETED com o placar final de sets
+      const completedMatchLocal: Match = {
+        ...authMatch,
+        status: "COMPLETED",
+        winnerId,
+        winner_id: winnerId,
+        scoreA: finalScoreA,
+        scoreB: finalScoreB,
+        score_a: finalScoreA,
+        score_b: finalScoreB,
+        setsA: finalSetsA,
+        setsB: finalSetsB,
+        sets_a: finalSetsA,
+        sets_b: finalSetsB,
+        setsVencidosTimeA: finalSetsA,
+        setsVencidosTimeB: finalSetsB,
+        finalScoreA,
+        finalScoreB,
+        finalSetsA,
+        finalSetsB,
+        historicoSets: historySets,
+        sets_history: historySets,
+        set_history: historySets,
+      };
+
+      optimisticMatchesRef.current[selectedMatch.id] = completedMatchLocal;
+      setOptimisticMatches((prev) => ({
+        ...prev,
+        [selectedMatch.id]: completedMatchLocal,
+      }));
+      setDirectMatches((prev) =>
+        prev.map((m) => (m.id === selectedMatch.id || m.uuid === dbMatchUuid ? completedMatchLocal : m))
+      );
+      setScoreSyncStatus("SYNCED");
+
+      // Recarrega confrontos atualizados (Final e 3º Lugar preenchidos) do torneio ativo
+      if (activeTournamentId) {
+        const { data: refreshedMatches } = await supabase
+          .from("matches")
+          .select("*, detailed_score, details")
+          .eq("tournament_id", activeTournamentId);
+        if (refreshedMatches) {
+          // Limpa cache otimista da partida finalizada após confirmar leitura fresca do banco
+          delete optimisticMatchesRef.current[selectedMatch.id];
+          setOptimisticMatches((prev) => {
+            const copy = { ...prev };
+            delete copy[selectedMatch.id];
+            return copy;
+          });
+        }
+      }
+
       router.refresh();
     } catch (err: any) {
       console.error("[RefereePanel] Erro ao encerrar partida:", err);
+      setScoreSyncStatus("ERROR");
       if (typeof window !== "undefined") {
-        window.alert(err.message || "Erro ao encerrar partida e oficializar resultado.");
+        window.alert(err?.message || "Erro ao encerrar partida e oficializar resultado.");
       }
     } finally {
       setIsFinishing(false);
@@ -629,6 +1191,9 @@ export default function RefereePanel({
                         <button
                           key={`active-${m.id}`}
                           onClick={() => {
+                            if (selectedMatchId && selectedMatchId !== m.id) {
+                              void flushPendingMatchSave(selectedMatchId);
+                            }
                             setSelectedMatchId(m.id);
                             setDoublePoints(false);
                           }}
@@ -695,6 +1260,9 @@ export default function RefereePanel({
                         <button
                           key={`pending-${m.id}`}
                           onClick={() => {
+                            if (selectedMatchId && selectedMatchId !== m.id) {
+                              void flushPendingMatchSave(selectedMatchId);
+                            }
                             setSelectedMatchId(m.id);
                             setDoublePoints(false);
                           }}
@@ -712,7 +1280,7 @@ export default function RefereePanel({
                             }`}
                           >
                             <span>
-                              {meta.venue.toUpperCase()} {m.tableNumber}
+                              {meta.venue.toUpperCase()} {m.tableNumber} • {formatPhaseName(m.phase)}
                             </span>
                             <span>AGENDADA</span>
                           </div>
@@ -925,6 +1493,45 @@ export default function RefereePanel({
                       </span>
                     )}
                   </div>
+                  {scoreSyncStatus !== "IDLE" && (
+                    <div
+                      className={`print:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold transition-all ${
+                        scoreSyncStatus === "SAVING"
+                          ? "bg-amber-500/10 border-amber-500/30 text-amber-400"
+                          : scoreSyncStatus === "SYNCED"
+                          ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                          : "bg-red-500/15 border-red-500/40 text-red-400"
+                      }`}
+                    >
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          scoreSyncStatus === "SAVING"
+                            ? "bg-amber-400 animate-pulse"
+                            : scoreSyncStatus === "SYNCED"
+                            ? "bg-emerald-400"
+                            : "bg-red-400"
+                        }`}
+                      />
+                      {scoreSyncStatus === "SAVING" && <span>Salvando...</span>}
+                      {scoreSyncStatus === "SYNCED" && <span>Sincronizado</span>}
+                      {scoreSyncStatus === "ERROR" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const target =
+                              lastFailedMatch ||
+                              (selectedMatch ? optimisticMatchesRef.current[selectedMatch.id] || selectedMatch : null);
+                            if (target) {
+                              void persistSingleMatchToSupabase(target);
+                            }
+                          }}
+                          className="underline hover:text-white cursor-pointer"
+                        >
+                          Erro ao salvar • Tentar novamente
+                        </button>
+                      )}
+                    </div>
+                  )}
                   {getStatusBadge(selectedMatch.status)}
                   {selectedMatch && (selectedMatch.status === "LIVE" || selectedMatch.status === "COMPLETED") && !isReadOnly && (
                     <button
@@ -971,7 +1578,14 @@ export default function RefereePanel({
                       </p>
                       {isMatchReady && !isReadOnly ? (
                         <button
-                          onClick={() => onStartMatch(selectedMatch.id)}
+                          onClick={() => {
+                            const startedMatch: Match = {
+                              ...selectedMatch,
+                              status: "LIVE",
+                            };
+                            scheduleOptimisticMatchSave(startedMatch, true);
+                            onStartMatch(selectedMatch.id);
+                          }}
                           className="mt-6 flex items-center gap-2.5 bg-brand-electric hover:bg-brand-electric-hover text-white px-8 py-4 rounded-xl font-black text-sm uppercase tracking-widest transition-all transform hover:scale-[1.03] active:scale-95 shadow-lg shadow-brand-electric/20 cursor-pointer"
                         >
                           <Play className="h-4 w-4 fill-white" />

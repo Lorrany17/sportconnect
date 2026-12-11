@@ -45,6 +45,7 @@ import {
 } from "lucide-react";
 import { RealtimeChannel } from "@supabase/supabase-js";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuth } from "@/context/AuthProvider";
 import { supabase } from "@/lib/supabase";
 import { Tournament, Profile, SportType } from "@/types";
@@ -756,18 +757,18 @@ export default function AdminPage() {
             </div>
 
             <div className="flex items-center gap-3">
+              <ThemeToggle />
               {/* WebSocket Status & Ping Trigger */}
               <button
                 type="button"
                 onClick={() => sendWebSocketPing()}
                 disabled={isPinging}
-                className={`hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-bold transition-all shadow-sm cursor-pointer ${
-                  wsStatus === "SUBSCRIBED"
+                className={`hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-bold transition-all shadow-sm cursor-pointer ${wsStatus === "SUBSCRIBED"
                     ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20"
                     : wsStatus === "CONNECTING"
-                    ? "bg-amber-500/10 border-amber-500/30 text-amber-400 hover:bg-amber-500/20"
-                    : "bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20"
-                }`}
+                      ? "bg-amber-500/10 border-amber-500/30 text-amber-400 hover:bg-amber-500/20"
+                      : "bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20"
+                  }`}
                 title="Clique para testar o Ping WebSocket (RTT)"
               >
                 {wsStatus === "SUBSCRIBED" ? (
@@ -922,8 +923,7 @@ export default function AdminPage() {
             <button
               type="button"
               onClick={() => setActiveTab("overview")}
-              className={`px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                activeTab === "overview"
+              className={`px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${activeTab === "overview"
                   ? "bg-purple-600 text-white shadow-lg shadow-purple-600/25 border border-purple-400/30"
                   : "bg-surface text-secondary hover:text-primary hover:bg-surface-elevated border border-subtle"
               }`}
@@ -935,8 +935,7 @@ export default function AdminPage() {
             <button
               type="button"
               onClick={() => setActiveTab("tournaments")}
-              className={`px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                activeTab === "tournaments"
+              className={`px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${activeTab === "tournaments"
                   ? "bg-purple-600 text-white shadow-lg shadow-purple-600/25 border border-purple-400/30"
                   : "bg-surface text-secondary hover:text-primary hover:bg-surface-elevated border border-subtle"
               }`}
@@ -948,8 +947,7 @@ export default function AdminPage() {
             <button
               type="button"
               onClick={() => setActiveTab("users")}
-              className={`px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
-                activeTab === "users"
+              className={`px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${activeTab === "users"
                   ? "bg-purple-600 text-white shadow-lg shadow-purple-600/25 border border-purple-400/30"
                   : "bg-surface text-secondary hover:text-primary hover:bg-surface-elevated border border-subtle"
               }`}
@@ -961,8 +959,7 @@ export default function AdminPage() {
             <button
               type="button"
               onClick={() => setActiveTab("websocket")}
-              className={`px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap relative ${
-                activeTab === "websocket"
+              className={`px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap relative ${activeTab === "websocket"
                   ? "bg-purple-600 text-white shadow-lg shadow-purple-600/25 border border-purple-400/30"
                   : "bg-surface text-secondary hover:text-primary hover:bg-surface-elevated border border-subtle"
               }`}
@@ -1272,8 +1269,7 @@ export default function AdminPage() {
                           return (
                             <tr
                               key={t.id}
-                              className={`transition-colors group ${
-                                highlightedTournId === t.id
+                              className={`transition-colors group ${highlightedTournId === t.id
                                   ? "bg-purple-950/40 ring-1 ring-purple-500 animate-pulse"
                                   : "hover:bg-surface-elevated/50"
                               }`}
@@ -1670,13 +1666,12 @@ export default function AdminPage() {
                       <span>Status do Canal</span>
                     </span>
                     <span
-                      className={`h-2.5 w-2.5 rounded-full ${
-                        wsStatus === "SUBSCRIBED"
+                      className={`h-2.5 w-2.5 rounded-full ${wsStatus === "SUBSCRIBED"
                           ? "bg-emerald-500 shadow-lg shadow-emerald-500/50"
                           : wsStatus === "CONNECTING"
-                          ? "bg-amber-500 animate-pulse"
-                          : "bg-red-500"
-                      }`}
+                            ? "bg-amber-500 animate-pulse"
+                            : "bg-red-500"
+                        }`}
                     />
                   </div>
                   <div className="text-2xl font-black text-primary font-mono tracking-tight">
@@ -1859,8 +1854,7 @@ export default function AdminPage() {
                             key={f}
                             type="button"
                             onClick={() => setLogFilter(f)}
-                            className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase transition-all cursor-pointer ${
-                              logFilter === f
+                            className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase transition-all cursor-pointer ${logFilter === f
                                 ? "bg-purple-600 text-white shadow-sm"
                                 : "text-secondary hover:text-primary"
                             }`}

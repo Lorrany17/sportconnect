@@ -1,0 +1,84 @@
+/*
+ * Tema claro — SportConnect
+ *
+ * Arquivo puramente aditivo. O tema escuro continua definido em globals.css
+ * (bloco `.dark`) e não é alterado por este arquivo.
+ *
+ * Importado por src/app/globals.css logo após o Tailwind.
+ */
+
+/*
+ * Aliases semânticos que faltavam.
+ *
+ * globals.css declara `--color-text-primary`, cujo utilitário gerado seria
+ * `text-text-primary`. Como os componentes usam `text-primary`,
+ * `text-secondary` e `text-muted`, os aliases abaixo fazem essas classes
+ * existirem apontando para as mesmas variáveis de tema.
+ *
+ * `inline` garante que o utilitário use o valor da variável diretamente,
+ * permitindo que `.dark` continue sobrescrevendo as cores em tempo de execução.
+ */
+@theme inline {
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+}
+
+/*
+ * Paleta do modo claro.
+ *
+ * Os valores são os mesmos já usados no `:root` de globals.css; repeti-los
+ * aqui mantém a fonte das cores claras centralizada neste arquivo sem
+ * remover nem alterar as regras existentes.
+ *
+ * `[data-theme="light"]` também é suportado, além da classe `.light`
+ * aplicada pelo next-themes, para permitir ativação manual pelo atributo.
+ */
+:root:not(.dark),
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+}
+
+/* Controles nativos acompanham o tema ativo (evita inputs escuros no claro). */
+:root:not(.dark) input,
+:root:not(.dark) select,
+:root:not(.dark) textarea,
+:root[data-theme="light"] input,
+:root[data-theme="light"] select,
+:root[data-theme="light"] textarea {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+.dark input,
+.dark select,
+.dark textarea {
+  color-scheme: dark;
+}
+
+/*
+ * Ajustes de contraste para o modo claro.
+ * Afetam apenas o estado claro; os mesmos elementos no escuro seguem intactos.
+ */
+:root:not(.dark) ::selection,
+:root[data-theme="light"] ::selection {
+  background-color: rgba(37, 99, 235, 0.2);
+  color: #0f172a;
+}
+
+:root:not(.dark) :focus-visible,
+:root[data-theme="light"] :focus-visible {
+  outline-color: #2563eb;
+}

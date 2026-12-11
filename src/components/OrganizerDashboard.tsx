@@ -48,6 +48,7 @@ import { generateBracket, generateKnockoutFromGroups, forceCompleteTournamentAct
 import { deleteTournament } from "@/app/actions/tournament";
 import { useTournamentPermissions } from "@/hooks/useTournamentPermissions";
 import NotificationBell from "@/components/NotificationBell";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { translateTournamentFormat, formatTournamentDate } from "@/utils/formatMap";
 
 export type DashboardView = "overview" | "teams" | "bracket" | "referee";
@@ -107,17 +108,32 @@ export default function OrganizerDashboard({
   // Determina o ID do torneio em foco para RBAC
   const targetTournamentId =
     propTournament?.id ||
+    dbTournament?.id ||
     context.currentTournamentId ||
-    dbTournament?.id;
+    undefined;
+
+  useEffect(() => {
+    const explicitId = propTournament?.id || dbTournament?.id;
+    if (explicitId && context.currentTournamentId !== explicitId) {
+      context.setCurrentTournamentId(explicitId);
+    }
+  }, [propTournament?.id, dbTournament?.id, context.currentTournamentId, context.setCurrentTournamentId]);
 
   // Hook genérico de permissões RBAC
   const permissions = useTournamentPermissions(targetTournamentId);
 
+  const isTournamentOwnerByRecord = Boolean(
+    user?.id &&
+      (propTournament?.owner_id === user.id ||
+        dbTournament?.owner_id === user.id ||
+        context.currentTournament?.owner_id === user.id)
+  );
+
   // Permissões granulares computadas
-  const canEditSettings = isSuperAdmin || permissions.canEditSettings;
-  const canManageFinances = isSuperAdmin || permissions.canManageFinances;
-  const canEditScores = isSuperAdmin || permissions.canEditScores;
-  const canShare = isSuperAdmin || permissions.isOwner || permissions.isAdmin;
+  const canEditSettings = isSuperAdmin || isTournamentOwnerByRecord || permissions.canEditSettings;
+  const canManageFinances = isSuperAdmin || isTournamentOwnerByRecord || permissions.canManageFinances;
+  const canEditScores = isSuperAdmin || isTournamentOwnerByRecord || permissions.canEditScores;
+  const canShare = isSuperAdmin || isTournamentOwnerByRecord || permissions.isOwner || permissions.isAdmin;
 
   // Lê parâmetros da URL caso o usuário recarregue na aba de um módulo específico
   useEffect(() => {
@@ -1199,6 +1215,7 @@ export default function OrganizerDashboard({
 
         {currentView === "referee" && (
           <RefereePanel
+            tournamentId={currentTour?.id || targetTournamentId || undefined}
             matches={context.matches}
             onUpdateScore={context.handleUpdateScore}
             onSubtractPoint={context.handleSubtractPoint}
@@ -1313,6 +1330,7 @@ export default function OrganizerDashboard({
 
         {/* Lado direito: Badges de status e botão de opções (Compartilhar/Editar/Excluir/Cancelar) */}
         <div className="flex flex-wrap items-center gap-2.5">
+          <ThemeToggle />
           <NotificationBell />
 
           {/* Badge Super Admin em destaque */}

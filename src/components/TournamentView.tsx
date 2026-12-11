@@ -16,7 +16,7 @@ import { Tournament, Team, Match } from "@/types";
 import { calculateGroupStandings, extractMatchGroupName, normalizeGroupLetter } from "@/utils/groupStandings";
 import { getLiveMatchScore } from "@/utils/liveMatchScore";
 import { generateKnockoutStage } from "@/app/actions/bracket";
-import { organizeBracketRounds, getThirdPlaceMatch } from "@/utils/bracketTree";
+import { organizeBracketRounds, getThirdPlaceMatch, isThirdPlaceMatch } from "@/utils/bracketTree";
 import { useAuth } from "@/context/AuthProvider";
 import { useTournamentPermissions } from "@/hooks/useTournamentPermissions";
 import { supabase } from "@/lib/supabase";
@@ -448,33 +448,45 @@ export function KnockoutTree({
     isThirdPlace = false
   ) => {
     const canEditRound = Boolean(isEditMode && isFirstRound && !isThirdPlace);
-    const team1Id = match.team1_id || match.team_a_id || match.teamA?.id;
-    const team2Id = match.team2_id || match.team_b_id || match.teamB?.id;
+    const rawTeam1Id = match.team1_id || match.team_a_id || match.teamA?.id;
+    const rawTeam2Id = match.team2_id || match.team_b_id || match.teamB?.id;
+    const team1Id =
+      rawTeam1Id && rawTeam1Id !== "bye" && !String(rawTeam1Id).startsWith("placeholder-")
+        ? rawTeam1Id
+        : null;
+    const team2Id =
+      rawTeam2Id && rawTeam2Id !== "bye" && !String(rawTeam2Id).startsWith("placeholder-")
+        ? rawTeam2Id
+        : null;
 
-    const team1 =
-      team1Id && !String(team1Id).startsWith("placeholder-")
-        ? teamsMap.get(team1Id) ||
-          (match.teamA &&
-          match.teamA.name &&
-          match.teamA.name.toLowerCase() !== "a definir"
-            ? match.teamA
-            : null) ||
-          (team1Id !== "bye"
-            ? { id: team1Id, name: `Equipe #${team1Id.slice(0, 6)}`, players: [] }
-            : null)
-        : null;
-    const team2 =
-      team2Id && !String(team2Id).startsWith("placeholder-")
-        ? teamsMap.get(team2Id) ||
-          (match.teamB &&
-          match.teamB.name &&
-          match.teamB.name.toLowerCase() !== "a definir"
-            ? match.teamB
-            : null) ||
-          (team2Id !== "bye"
-            ? { id: team2Id, name: `Equipe #${team2Id.slice(0, 6)}`, players: [] }
-            : null)
-        : null;
+    const isValidTeamObj = (t?: Team | null) => {
+      if (!t || !t.name) return false;
+      const lower = t.name.toLowerCase().trim();
+      return (
+        t.id !== "bye" &&
+        !String(t.id || "").startsWith("placeholder-") &&
+        lower !== "a definir" &&
+        !lower.includes("chapéu") &&
+        !lower.includes("folga")
+      );
+    };
+
+    const team1 = team1Id
+      ? teamsMap.get(team1Id) ||
+        (isValidTeamObj(match.teamA) ? match.teamA : null) || {
+          id: team1Id,
+          name: `Equipe #${team1Id.slice(0, 6)}`,
+          players: [],
+        }
+      : null;
+    const team2 = team2Id
+      ? teamsMap.get(team2Id) ||
+        (isValidTeamObj(match.teamB) ? match.teamB : null) || {
+          id: team2Id,
+          name: `Equipe #${team2Id.slice(0, 6)}`,
+          players: [],
+        }
+      : null;
 
     const statusNorm = String(match.status || "").toUpperCase().trim();
     const isLive =
@@ -524,27 +536,52 @@ export function KnockoutTree({
     const liveScore = getLiveMatchScore(match, tournament?.sport_type);
     const isSetsSport = liveScore.isSetsSport;
 
-    // Prioridade estrita para as colunas raízes sincronizadas do Supabase
-    const sets1 = match.sets_a !== undefined && match.sets_a !== null
-      ? Number(match.sets_a)
-      : (match.setsA !== undefined && match.setsA !== null
+    // Prioridade estrita para sets vencidos em esportes de sets (sets_a -> setsA -> liveScore.setsA -> score_a)
+    const rawDbSets1 =
+      match.sets_a !== undefined && match.sets_a !== null
+        ? Number(match.sets_a)
+        : match.setsA !== undefined && match.setsA !== null
         ? Number(match.setsA)
-        : liveScore.setsA);
-    const sets2 = match.sets_b !== undefined && match.sets_b !== null
-      ? Number(match.sets_b)
-      : (match.setsB !== undefined && match.setsB !== null
+        : 0;
+    const rawDbSets2 =
+      match.sets_b !== undefined && match.sets_b !== null
+        ? Number(match.sets_b)
+        : match.setsB !== undefined && match.setsB !== null
         ? Number(match.setsB)
-        : liveScore.setsB);
-    const score1 = match.score_a !== undefined && match.score_a !== null
-      ? Number(match.score_a)
-      : (match.scoreA !== undefined && match.scoreA !== null
+        : 0;
+    const score1 =
+      match.score_a !== undefined && match.score_a !== null
+        ? Number(match.score_a)
+        : match.scoreA !== undefined && match.scoreA !== null
         ? Number(match.scoreA)
-        : (isLive ? liveScore.activePointsA : liveScore.rawScoreA));
-    const score2 = match.score_b !== undefined && match.score_b !== null
-      ? Number(match.score_b)
-      : (match.scoreB !== undefined && match.scoreB !== null
+        : isLive
+        ? liveScore.activePointsA
+        : liveScore.rawScoreA;
+    const score2 =
+      match.score_b !== undefined && match.score_b !== null
+        ? Number(match.score_b)
+        : match.scoreB !== undefined && match.scoreB !== null
         ? Number(match.scoreB)
-        : (isLive ? liveScore.activePointsB : liveScore.rawScoreB));
+        : isLive
+        ? liveScore.activePointsB
+        : liveScore.rawScoreB;
+
+    const sets1 =
+      rawDbSets1 > 0 || rawDbSets2 > 0
+        ? rawDbSets1
+        : liveScore.setsA > 0 || liveScore.setsB > 0
+        ? liveScore.setsA
+        : isSetsSport && isCompleted
+        ? score1
+        : rawDbSets1;
+    const sets2 =
+      rawDbSets1 > 0 || rawDbSets2 > 0
+        ? rawDbSets2
+        : liveScore.setsA > 0 || liveScore.setsB > 0
+        ? liveScore.setsB
+        : isSetsSport && isCompleted
+        ? score2
+        : rawDbSets2;
 
     const isWinner1 =
       isCompleted &&
@@ -1015,7 +1052,8 @@ export function KnockoutTree({
         <div className="flex items-center gap-2">
           <Network className="h-4 w-4 text-[#00a2ff] print:text-black" />
           <span className="font-bold text-primary print:text-black">
-            Árvore Eliminatória ({roundGroups.length} Fases • {matches.length} Partidas)
+            Árvore Eliminatória ({roundGroups.length} Fases •{" "}
+            {roundGroups.reduce((acc, g) => acc + g.matches.length, 0) + (thirdPlaceMatch ? 1 : 0)} Partidas)
           </span>
         </div>
         <span className="text-[11px] text-muted hidden sm:inline print:hidden">
@@ -1177,9 +1215,19 @@ export function GroupStages({
 
   const { computedGroups, knockoutMatches, groupMatchesTotal, groupMatchesCompleted } = useMemo(() => {
     const isKnockoutMatch = (m: Match) => {
+      if ((m as any).group_name) return false;
       const ph = String(m.phase || "").toUpperCase().trim();
+      if (ph === "GROUP_STAGE" || ph.startsWith("GROUP") || ph.includes("GRUPO") || ph === "LEAGUE") {
+        return false;
+      }
       return (
+        isThirdPlaceMatch(m) ||
         ph === "KNOCKOUT" ||
+        ph === "THIRD_PLACE" ||
+        ph.includes("THIRD") ||
+        ph.includes("TERCEIRO") ||
+        ph.includes("3º") ||
+        Boolean((m.details as any)?.is_third_place) ||
         Boolean(m.next_match_id) ||
         ph.includes("QUARTA") ||
         ph.includes("SEMI") ||
@@ -1658,9 +1706,32 @@ export function GroupStages({
             </h3>
           </div>
           {knockoutMatches.length > 0 ? (
-            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 print:hidden">
-              Cruzamento Olímpico Ativo (1º vs 2º)
-            </span>
+            <div className="flex flex-wrap items-center gap-2 print:hidden">
+              <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                Cruzamento Olímpico Ativo (1º vs 2º)
+              </span>
+              {isOrganizerUser && (
+                <button
+                  type="button"
+                  disabled={isGeneratingKnockout}
+                  onClick={handleGenerateKnockoutClick}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-amber-200 text-xs font-bold transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+                  title="Regerar apenas as partidas eliminatórias preservando intacta a Fase de Grupos"
+                >
+                  {isGeneratingKnockout ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Regerando...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Trophy className="h-3.5 w-3.5 text-amber-400" />
+                      <span>Regerar Eliminatórias</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
           ) : (
             <button
               type="button"

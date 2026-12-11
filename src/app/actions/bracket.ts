@@ -709,28 +709,41 @@ export async function generateKnockoutFromGroups(
       return { success: false, error: `Erro ao carregar partidas: ${matchesErr?.message || "Sem dados"}` };
     }
 
-    const existingKnockout = allMatches.filter(
-      (m: any) => String(m.phase || "").toUpperCase() === "KNOCKOUT" || Boolean(m.next_match_id)
-    );
-    if (existingKnockout.length > 0) {
-      return {
-        success: false,
-        error: "O chaveamento eliminatório (Mata-Mata) já foi gerado para este torneio.",
-      };
-    }
+    const isGroupStageMatch = (m: any) => {
+      if (m.group_name) return true;
+      const ph = String(m.phase || "").toUpperCase().trim();
+      return (
+        ph === "GROUP_STAGE" ||
+        ph.startsWith("GROUP") ||
+        ph.includes("GRUPO")
+      );
+    };
 
-    const groupMatches = allMatches.filter(
-      (m: any) =>
-        String(m.phase || "").toUpperCase() === "GROUP_STAGE" ||
-        String(m.phase || "").toLowerCase().includes("grupo") ||
-        (!m.next_match_id && String(m.phase || "").toUpperCase() !== "KNOCKOUT")
-    );
+    const groupMatches = allMatches.filter(isGroupStageMatch);
+    const existingKnockout = allMatches.filter((m: any) => !isGroupStageMatch(m));
 
     if (groupMatches.length === 0) {
       return {
         success: false,
         error: "Nenhuma partida da Fase de Grupos foi encontrada para este torneio.",
       };
+    }
+
+    // Se já existirem partidas eliminatórias anteriores (ex: regeração do mata-mata),
+    // remove APENAS as partidas eliminatórias preservando 100% da Fase de Grupos
+    if (existingKnockout.length > 0) {
+      const knockoutIds = existingKnockout.map((m: any) => m.id).filter(Boolean);
+      if (knockoutIds.length > 0) {
+        const { error: delKoErr } = await supabase
+          .from("matches")
+          .delete()
+          .in("id", knockoutIds)
+          .eq("tournament_id", tournament_id)
+          .is("group_name", null);
+        if (delKoErr) {
+          console.warn("Aviso ao limpar partidas eliminatórias anteriores:", delKoErr.message);
+        }
+      }
     }
 
     const pendingGroupMatches = groupMatches.filter(
@@ -903,12 +916,21 @@ export async function generateKnockoutFromGroups(
       return `Rodada ${roundNum}`;
     };
 
+    const getKnockoutPhaseCode = (matchCount: number) => {
+      if (matchCount === 1) return "final";
+      if (matchCount === 2) return "semi_finals";
+      if (matchCount === 4) return "quarter_finals";
+      if (matchCount === 8) return "round_of_16";
+      return "KNOCKOUT";
+    };
+
     const matchesByRound = new Map<number, any[]>();
 
     for (let r = totalRounds; r >= 1; r--) {
       const numMatchesInRound = bracketSize / Math.pow(2, r);
       const currentRoundList: any[] = [];
       const roundLabel = getKnockoutRoundLabel(numMatchesInRound, r);
+      const phaseCode = getKnockoutPhaseCode(numMatchesInRound);
 
       for (let i = 0; i < numMatchesInRound; i++) {
         const matchId = crypto.randomUUID();
@@ -934,14 +956,11 @@ export async function generateKnockoutFromGroups(
           id: matchId,
           tournament_id,
           round: r,
-          match_order: i + 1,
           next_match_id: nextMatchId,
-          team1_id: team1Id,
-          team2_id: team2Id,
           team_a_id: team1Id,
           team_b_id: team2Id,
           status: "SCHEDULED",
-          phase: "KNOCKOUT",
+          phase: phaseCode,
           group_name: null,
           winner_id: null as string | null,
           score_a: 0,
@@ -950,6 +969,8 @@ export async function generateKnockoutFromGroups(
           sets_b: 0,
           details: {
             round_label: roundLabel,
+            round_number: r,
+            match_index_in_round: i + 1,
           },
         });
       }
@@ -957,22 +978,21 @@ export async function generateKnockoutFromGroups(
       matchesByRound.set(r, currentRoundList);
     }
 
-    // Trata BYEs na primeira fase do Mata-Mata
+    // Trata BYEs na primeira fase do Mata-Mata (apenas se houver 1 time real contra null na Rodada 1)
     const round1Matches = matchesByRound.get(1) || [];
     const byeAdvancements: Array<{
       nextMatchId: string;
-      slot: "team1_id" | "team2_id";
       legacySlot: "team_a_id" | "team_b_id";
       winnerId: string;
     }> = [];
 
     for (let i = 0; i < round1Matches.length; i++) {
       const match = round1Matches[i];
-      const hasTeam1 = Boolean(match.team1_id);
-      const hasTeam2 = Boolean(match.team2_id);
+      const hasTeam1 = Boolean(match.team_a_id);
+      const hasTeam2 = Boolean(match.team_b_id);
 
       if ((hasTeam1 && !hasTeam2) || (!hasTeam1 && hasTeam2)) {
-        const survivingTeamId = (match.team1_id || match.team2_id) as string;
+        const survivingTeamId = (match.team_a_id || match.team_b_id) as string;
         match.status = "COMPLETED";
         match.winner_id = survivingTeamId;
 
@@ -983,13 +1003,10 @@ export async function generateKnockoutFromGroups(
             const nextMatch = round2Matches[nextMatchIdx];
             if (nextMatch) {
               const isEven = i % 2 === 0;
-              const slot = isEven ? "team1_id" : "team2_id";
               const legacySlot = isEven ? "team_a_id" : "team_b_id";
-              nextMatch[slot] = survivingTeamId;
               nextMatch[legacySlot] = survivingTeamId;
               byeAdvancements.push({
                 nextMatchId: match.next_match_id,
-                slot,
                 legacySlot,
                 winnerId: survivingTeamId,
               });
@@ -999,9 +1016,20 @@ export async function generateKnockoutFromGroups(
       }
     }
 
+    // Ordena da Rodada 1 até a Final com numeração sequencial de jogo (match_order)
     const knockoutMatchesToInsert: any[] = [];
-    for (let r = totalRounds; r >= 1; r--) {
-      knockoutMatchesToInsert.push(...(matchesByRound.get(r) || []));
+    let runningMatchOrder = 1;
+    for (let r = 1; r <= totalRounds; r++) {
+      const rList = matchesByRound.get(r) || [];
+      for (const m of rList) {
+        m.details = {
+          ...(m.details || {}),
+          match_order: runningMatchOrder,
+          match_title: `${m.details?.round_label || `Rodada ${r}`} - Jogo #${runningMatchOrder}`,
+        };
+        runningMatchOrder++;
+        knockoutMatchesToInsert.push(m);
+      }
     }
 
     // Se habilitada a disputa de 3º lugar e houver ao menos semifinais (bracketSize >= 4)
@@ -1014,11 +1042,7 @@ export async function generateKnockoutFromGroups(
         id: crypto.randomUUID(),
         tournament_id,
         round: totalRounds,
-        match_order: 99,
-        table_number: 2,
         next_match_id: null,
-        team1_id: null,
-        team2_id: null,
         team_a_id: null,
         team_b_id: null,
         status: "SCHEDULED",
@@ -1032,40 +1056,40 @@ export async function generateKnockoutFromGroups(
         details: {
           round_label: "Disputa de 3º Lugar",
           match_title: "Disputa de 3º Lugar",
+          is_third_place: true,
+          match_order: 99,
         },
       });
     }
 
+    // Insere da última rodada para a primeira para satisfazer eventual FK de next_match_id
+    const dbOrderedToInsert = [...knockoutMatchesToInsert].sort(
+      (a, b) => Number(b.round || 1) - Number(a.round || 1)
+    );
+
     const { error: insertErr } = await supabase
       .from("matches")
-      .insert(knockoutMatchesToInsert);
+      .insert(dbOrderedToInsert);
 
     if (insertErr) {
-      if (
-        insertErr.message?.includes("column") ||
-        insertErr.message?.includes("team1_id") ||
-        insertErr.message?.includes("round") ||
-        insertErr.message?.includes("winner_id") ||
-        insertErr.message?.includes("next_match_id")
-      ) {
-        const legacyMatches = knockoutMatchesToInsert.map((m) => ({
-          id: m.id,
-          tournament_id: m.tournament_id,
-          phase: "KNOCKOUT",
-          status: m.status,
-          team_a_id: m.team_a_id,
-          team_b_id: m.team_b_id,
-          score_a: 0,
-          score_b: 0,
-          sets_a: 0,
-          sets_b: 0,
-        }));
-        const { error: legacyErr } = await supabase.from("matches").insert(legacyMatches);
-        if (legacyErr) {
-          return { success: false, error: `Erro ao criar chaveamento eliminatório: ${legacyErr.message}` };
-        }
-      } else {
-        return { success: false, error: `Erro ao criar chaveamento eliminatório: ${insertErr.message}` };
+      const legacyMatches = dbOrderedToInsert.map((m) => ({
+        id: m.id,
+        tournament_id: m.tournament_id,
+        phase: m.phase || "KNOCKOUT",
+        round: m.round,
+        next_match_id: m.next_match_id,
+        winner_id: m.winner_id,
+        status: m.status,
+        team_a_id: m.team_a_id,
+        team_b_id: m.team_b_id,
+        score_a: 0,
+        score_b: 0,
+        sets_a: 0,
+        sets_b: 0,
+      }));
+      const { error: legacyErr } = await supabase.from("matches").insert(legacyMatches);
+      if (legacyErr) {
+        return { success: false, error: `Erro ao criar chaveamento eliminatório: ${legacyErr.message}` };
       }
     }
 
@@ -1074,7 +1098,6 @@ export async function generateKnockoutFromGroups(
         await supabase
           .from("matches")
           .update({
-            [adv.slot]: adv.winnerId,
             [adv.legacySlot]: adv.winnerId,
           })
           .eq("id", adv.nextMatchId);
@@ -1260,39 +1283,38 @@ export async function generateKnockoutStage(
       return { success: false, error: "Erro ao consultar partidas existentes." };
     }
 
-    // Verifica se já existem partidas eliminatórias cadastradas
-    const existingKnockout = allMatches.filter((m: any) => {
-      const ph = String(m.phase || "").toUpperCase();
-      return (
-        ph === "KNOCKOUT" ||
-        ph.includes("SEMI") ||
-        ph.includes("FINAL") ||
-        Boolean(m.next_match_id)
-      );
-    });
-
-    if (existingKnockout.length > 0) {
-      return {
-        success: false,
-        error: "O chaveamento eliminatório (Mata-Mata) já foi gerado para este torneio.",
-      };
-    }
-
-    // Filtra partidas da fase de grupos
-    const groupMatches = allMatches.filter((m: any) => {
-      const ph = String(m.phase || "").toUpperCase();
+    const isGroupStageMatch = (m: any) => {
+      if (m.group_name) return true;
+      const ph = String(m.phase || "").toUpperCase().trim();
       return (
         ph === "GROUP_STAGE" ||
-        ph.includes("GRUPO") ||
-        (!m.next_match_id && ph !== "KNOCKOUT" && !ph.includes("SEMI") && !ph.includes("FINAL"))
+        ph.startsWith("GROUP") ||
+        ph.includes("GRUPO")
       );
-    });
+    };
+
+    const groupMatches = allMatches.filter(isGroupStageMatch);
+    const existingKnockout = allMatches.filter((m: any) => !isGroupStageMatch(m));
 
     if (groupMatches.length === 0) {
       return {
         success: false,
         error: "Nenhuma partida da fase de grupos encontrada para este torneio.",
       };
+    }
+
+    // Se já existirem partidas eliminatórias anteriores (ex: regeração do mata-mata),
+    // remove APENAS as partidas eliminatórias preservando 100% da Fase de Grupos
+    if (existingKnockout.length > 0) {
+      const knockoutIds = existingKnockout.map((m: any) => m.id).filter(Boolean);
+      if (knockoutIds.length > 0) {
+        await supabase
+          .from("matches")
+          .delete()
+          .in("id", knockoutIds)
+          .eq("tournament_id", tournamentId)
+          .is("group_name", null);
+      }
     }
 
     // Verifica se todos os jogos de grupo estão encerrados
@@ -1397,62 +1419,10 @@ export async function generateKnockoutStage(
 
     const matchesToInsert: any[] = [
       {
-        id: semi1Id,
-        tournament_id: tournamentId,
-        round: 1,
-        match_order: 1,
-        table_number: 1,
-        next_match_id: finalId,
-        team1_id: team1Semi1,
-        team2_id: team2Semi1,
-        team_a_id: team1Semi1,
-        team_b_id: team2Semi1,
-        status: "SCHEDULED",
-        phase: "semi_finals",
-        group_name: null,
-        winner_id: null,
-        score_a: 0,
-        score_b: 0,
-        sets_a: 0,
-        sets_b: 0,
-        details: {
-          round_label: "Semifinal",
-          match_title: `Semifinal 1 (1º Grupo ${gA} vs 2º Grupo ${gB})`,
-        },
-      },
-      {
-        id: semi2Id,
-        tournament_id: tournamentId,
-        round: 1,
-        match_order: 2,
-        table_number: 2,
-        next_match_id: finalId,
-        team1_id: team1Semi2,
-        team2_id: team2Semi2,
-        team_a_id: team1Semi2,
-        team_b_id: team2Semi2,
-        status: "SCHEDULED",
-        phase: "semi_finals",
-        group_name: null,
-        winner_id: null,
-        score_a: 0,
-        score_b: 0,
-        sets_a: 0,
-        sets_b: 0,
-        details: {
-          round_label: "Semifinal",
-          match_title: `Semifinal 2 (1º Grupo ${gB} vs 2º Grupo ${gA})`,
-        },
-      },
-      {
         id: finalId,
         tournament_id: tournamentId,
         round: 2,
-        match_order: 3,
-        table_number: 1,
         next_match_id: null,
-        team1_id: null,
-        team2_id: null,
         team_a_id: null,
         team_b_id: null,
         status: "SCHEDULED",
@@ -1466,6 +1436,52 @@ export async function generateKnockoutStage(
         details: {
           round_label: "Grande Final",
           match_title: "Grande Final (Vencedor Semi 1 vs Vencedor Semi 2)",
+          match_order: 3,
+          table_number: 1,
+        },
+      },
+      {
+        id: semi1Id,
+        tournament_id: tournamentId,
+        round: 1,
+        next_match_id: finalId,
+        team_a_id: team1Semi1,
+        team_b_id: team2Semi1,
+        status: "SCHEDULED",
+        phase: "semi_finals",
+        group_name: null,
+        winner_id: null,
+        score_a: 0,
+        score_b: 0,
+        sets_a: 0,
+        sets_b: 0,
+        details: {
+          round_label: "Semifinal",
+          match_title: `Semifinal 1 (1º Grupo ${gA} vs 2º Grupo ${gB})`,
+          match_order: 1,
+          table_number: 1,
+        },
+      },
+      {
+        id: semi2Id,
+        tournament_id: tournamentId,
+        round: 1,
+        next_match_id: finalId,
+        team_a_id: team1Semi2,
+        team_b_id: team2Semi2,
+        status: "SCHEDULED",
+        phase: "semi_finals",
+        group_name: null,
+        winner_id: null,
+        score_a: 0,
+        score_b: 0,
+        sets_a: 0,
+        sets_b: 0,
+        details: {
+          round_label: "Semifinal",
+          match_title: `Semifinal 2 (1º Grupo ${gB} vs 2º Grupo ${gA})`,
+          match_order: 2,
+          table_number: 2,
         },
       },
     ];
@@ -1482,11 +1498,7 @@ export async function generateKnockoutStage(
         id: thirdPlaceId,
         tournament_id: tournamentId,
         round: 2,
-        match_order: 4,
-        table_number: 2,
         next_match_id: null,
-        team1_id: null,
-        team2_id: null,
         team_a_id: null,
         team_b_id: null,
         status: "SCHEDULED",
@@ -1500,22 +1512,23 @@ export async function generateKnockoutStage(
         details: {
           round_label: "Disputa de 3º Lugar",
           match_title: "Disputa de 3º Lugar (Perdedor Semi 1 vs Perdedor Semi 2)",
+          is_third_place: true,
+          match_order: 4,
+          table_number: 2,
         },
       });
     }
 
     // Tratamento de BYE caso algum grupo não possua 2º colocado
     if (team1Semi1 && !team2Semi1) {
-      matchesToInsert[0].status = "COMPLETED";
-      matchesToInsert[0].winner_id = team1Semi1;
-      matchesToInsert[2].team1_id = team1Semi1;
-      matchesToInsert[2].team_a_id = team1Semi1;
+      matchesToInsert[1].status = "COMPLETED";
+      matchesToInsert[1].winner_id = team1Semi1;
+      matchesToInsert[0].team_a_id = team1Semi1;
     }
     if (team1Semi2 && !team2Semi2) {
-      matchesToInsert[1].status = "COMPLETED";
-      matchesToInsert[1].winner_id = team1Semi2;
-      matchesToInsert[2].team2_id = team1Semi2;
-      matchesToInsert[2].team_b_id = team1Semi2;
+      matchesToInsert[2].status = "COMPLETED";
+      matchesToInsert[2].winner_id = team1Semi2;
+      matchesToInsert[0].team_b_id = team1Semi2;
     }
 
     const { error: insertErr } = await supabase
@@ -2025,37 +2038,66 @@ export async function completeMatchAction(
       sportType === "VOLEI" ||
       setsA > 0 ||
       setsB > 0 ||
+      (Array.isArray(params.setHistory) && params.setHistory.length > 0) ||
       (match.phase && match.phase.toLowerCase().includes("semi") && sportType === "DOMINO");
+
+    // Se setsA e setsB vieram zerados mas há histórico de sets, calcula os sets vencidos a partir do histórico
+    let effectiveSetsA = Number(setsA || 0);
+    let effectiveSetsB = Number(setsB || 0);
+    if (
+      isSetsSport &&
+      effectiveSetsA === 0 &&
+      effectiveSetsB === 0 &&
+      Array.isArray(params.setHistory) &&
+      params.setHistory.length > 0
+    ) {
+      for (const s of params.setHistory) {
+        const sA = Number((s as any)?.scoreA ?? (s as any)?.score_a ?? 0);
+        const sB = Number((s as any)?.scoreB ?? (s as any)?.score_b ?? 0);
+        if (sA > sB) effectiveSetsA++;
+        else if (sB > sA) effectiveSetsB++;
+      }
+    }
 
     let calculatedWinnerId: string | null = null;
 
-    if (isSetsSport && (setsA > 0 || setsB > 0 || setsA !== setsB)) {
-      calculatedWinnerId = setsA > setsB ? team1_id : setsB > setsA ? team2_id : null;
+    if (isSetsSport && (effectiveSetsA > 0 || effectiveSetsB > 0 || effectiveSetsA !== effectiveSetsB)) {
+      calculatedWinnerId =
+        effectiveSetsA > effectiveSetsB
+          ? team1_id
+          : effectiveSetsB > effectiveSetsA
+          ? team2_id
+          : null;
     } else {
       calculatedWinnerId = scoreA > scoreB ? team1_id : scoreB > scoreA ? team2_id : null;
     }
 
     const finalWinnerId = calculatedWinnerId || params.winnerId || null;
     const isKnockoutMatch =
-      Boolean(match.next_match_id) ||
-      String(match.phase || "").toUpperCase() === "KNOCKOUT";
+      !match.group_name &&
+      String(match.phase || "").toUpperCase() !== "GROUP_STAGE" &&
+      !String(match.phase || "").toUpperCase().startsWith("GROUP");
 
     if (!finalWinnerId && isKnockoutMatch) {
       return {
         success: false,
-        error: "Não foi possível definir o vencedor do confronto eliminatório (placar empatado ou times indefinidos).",
+        error: "Não foi possível definir o vencedor do confronto eliminatório (placar de sets empatado ou times indefinidos).",
       };
     }
 
     const existingDetails =
       typeof match.details === "object" && match.details !== null ? match.details : {};
 
+    // Para esportes de sets (ex: PING_PONG), grava o placar de sets vencidos como score_a/score_b final (nunca 0x0 do próximo set)
+    const finalRecordedScoreA = isSetsSport ? effectiveSetsA : scoreA;
+    const finalRecordedScoreB = isSetsSport ? effectiveSetsB : scoreB;
+
     const currentUpdate: any = {
       status: "COMPLETED",
-      score_a: isSetsSport && scoreA === 0 && scoreB === 0 && (setsA > 0 || setsB > 0) ? setsA : scoreA,
-      score_b: isSetsSport && scoreA === 0 && scoreB === 0 && (setsA > 0 || setsB > 0) ? setsB : scoreB,
-      sets_a: setsA,
-      sets_b: setsB,
+      score_a: finalRecordedScoreA,
+      score_b: finalRecordedScoreB,
+      sets_a: effectiveSetsA,
+      sets_b: effectiveSetsB,
       winner_id: finalWinnerId,
       set_history: params.setHistory || [],
       sets_history: params.setHistory || [],
@@ -2063,6 +2105,7 @@ export async function completeMatchAction(
       details: {
         ...existingDetails,
         sets: params.setHistory || [],
+        historicoSets: params.setHistory || [],
         rounds: params.detailedScore?.rounds || [],
       },
       detailed_score: {
@@ -2135,6 +2178,57 @@ export async function completeMatchAction(
     const phaseStr = String(match.phase || "").toLowerCase().trim();
     const roundLabel = String(detailsObj?.round_label || match.details?.round_label || "").toLowerCase().trim();
     const matchTitle = String(detailsObj?.match_title || match.details?.match_title || "").toLowerCase().trim();
+
+    // Regra estrita: Fase de Grupos, Disputa de 3º Lugar e Grande Final NUNCA avançam para próxima partida
+    const isGroupStageMatch =
+      Boolean(match.group_name) ||
+      phaseStr === "group_stage" ||
+      phaseStr.startsWith("group") ||
+      phaseStr.includes("grupo") ||
+      roundLabel.includes("grupo");
+
+    const isThirdPlaceMatch =
+      Boolean(detailsObj?.is_third_place) ||
+      phaseStr === "third_place" ||
+      phaseStr === "terceiro_lugar" ||
+      phaseStr.includes("third") ||
+      phaseStr.includes("terceiro") ||
+      roundLabel.includes("3º") ||
+      roundLabel.includes("terceiro") ||
+      matchTitle.startsWith("disputa de 3") ||
+      matchTitle.includes("3º lugar");
+
+    const isGrandFinalMatch =
+      !isThirdPlaceMatch &&
+      !phaseStr.includes("semi") &&
+      !phaseStr.includes("quarta") &&
+      !phaseStr.includes("oitava") &&
+      (phaseStr === "final" ||
+        phaseStr === "grande_final" ||
+        roundLabel === "grande final" ||
+        roundLabel === "final" ||
+        matchTitle.startsWith("grande final"));
+
+    if (isGroupStageMatch || isThirdPlaceMatch || isGrandFinalMatch) {
+      if (match.tournament_id) {
+        const tId = match.tournament_id;
+        try {
+          revalidatePath(`/dashboard/${tId}/bracket`, "page");
+          revalidatePath(`/dashboard/${tId}`, "page");
+          revalidatePath(`/torneio/${tId}`, "page");
+          revalidatePath(`/torneio/${tId}/chaveamento`, "page");
+        } catch {
+          // ignore
+        }
+      }
+      return {
+        success: true,
+        message: "Resultado oficializado com sucesso!",
+        winnerId: finalWinnerId || undefined,
+        nextMatchId: null,
+        advancedToSlot: null,
+      };
+    }
 
     // 1. Busca todas as partidas do torneio para localizar a Grande Final, o 3º Lugar e identificar a posição da Semifinal
     let tourneyMatches: any[] = [];
@@ -2222,30 +2316,137 @@ export async function completeMatchAction(
       });
     }
 
-    // D) Fallback para a partida com maior rodada eliminatória (Grande Final é o topo da árvore)
-    if (!finalMatch && tourneyMatches.length > 0) {
-      const knockoutMatches = tourneyMatches.filter((m: any) => {
-        const ph = String(m.phase || "").toUpperCase();
-        return ph !== "GROUP_STAGE" && !ph.includes("GRUPO") && !ph.includes("LEAGUE");
+    // D) Auto-reparo e detecção para torneios com 4 jogos eliminatórios (2 Semifinais + 1 Final + 1 3º Lugar)
+    // caso todos tenham sido gravados com phase='KNOCKOUT' e sem round/next_match_id
+    const allKnockoutMatches = tourneyMatches.filter((m: any) => {
+      if (m.group_name) return false;
+      const ph = String(m.phase || "").toUpperCase().trim();
+      return ph !== "GROUP_STAGE" && !ph.startsWith("GROUP") && !ph.includes("GRUPO") && ph !== "LEAGUE";
+    });
+
+    let autoDetectedThirdPlace: any = null;
+    if (allKnockoutMatches.length === 4) {
+      const hasTwoRealTeams = (m: any) => {
+        const a = m.team_a_id || m.team1_id;
+        const b = m.team_b_id || m.team2_id;
+        return Boolean(a && a !== "bye" && b && b !== "bye");
+      };
+      const matchesWithTwoTeams = allKnockoutMatches.filter(hasTwoRealTeams);
+      const matchesWithoutTwoTeams = allKnockoutMatches.filter((m: any) => !hasTwoRealTeams(m));
+
+      if (matchesWithTwoTeams.length === 2 && matchesWithoutTwoTeams.length === 2) {
+        if (!finalMatch) {
+          finalMatch = matchesWithoutTwoTeams[0];
+        }
+        autoDetectedThirdPlace =
+          matchesWithoutTwoTeams.find((m: any) => m.id !== finalMatch?.id) ||
+          matchesWithoutTwoTeams[1];
+
+        // Auto-repara metadados estruturais no banco para separar Rodada 1 (Semifinais), Rodada 2 (Final) e 3º Lugar
+        for (let sIdx = 0; sIdx < matchesWithTwoTeams.length; sIdx++) {
+          const sm = matchesWithTwoTeams[sIdx];
+          const smDetails = typeof sm.details === "object" && sm.details ? sm.details : {};
+          await supabase
+            .from("matches")
+            .update({
+              phase: "semi_finals",
+              round: 1,
+              next_match_id: finalMatch.id,
+              details: {
+                ...smDetails,
+                round_label: "Semifinal",
+                match_order: sIdx + 1,
+              },
+            })
+            .eq("id", sm.id);
+          sm.phase = "semi_finals";
+          sm.round = 1;
+          sm.next_match_id = finalMatch.id;
+          sm.details = { ...smDetails, round_label: "Semifinal", match_order: sIdx + 1 };
+        }
+
+        if (finalMatch) {
+          const fmDetails = typeof finalMatch.details === "object" && finalMatch.details ? finalMatch.details : {};
+          await supabase
+            .from("matches")
+            .update({
+              phase: "final",
+              round: 2,
+              next_match_id: null,
+              details: {
+                ...fmDetails,
+                round_label: "Grande Final",
+                match_title: "Grande Final",
+                match_order: 3,
+              },
+            })
+            .eq("id", finalMatch.id);
+          finalMatch.phase = "final";
+          finalMatch.round = 2;
+        }
+
+        if (autoDetectedThirdPlace) {
+          const tmDetails =
+            typeof autoDetectedThirdPlace.details === "object" && autoDetectedThirdPlace.details
+              ? autoDetectedThirdPlace.details
+              : {};
+          await supabase
+            .from("matches")
+            .update({
+              phase: "third_place",
+              round: 2,
+              next_match_id: null,
+              details: {
+                ...tmDetails,
+                round_label: "Disputa de 3º Lugar",
+                match_title: "Disputa de 3º Lugar",
+                is_third_place: true,
+                match_order: 4,
+              },
+            })
+            .eq("id", autoDetectedThirdPlace.id);
+          autoDetectedThirdPlace.phase = "third_place";
+          autoDetectedThirdPlace.round = 2;
+          autoDetectedThirdPlace.details = {
+            ...tmDetails,
+            round_label: "Disputa de 3º Lugar",
+            match_title: "Disputa de 3º Lugar",
+            is_third_place: true,
+            match_order: 4,
+          };
+        }
+      }
+    }
+
+    if (!finalMatch && allKnockoutMatches.length > 0) {
+      const nonThird = allKnockoutMatches.filter((m: any) => {
+        const ph = String(m.phase || "").toLowerCase();
+        return ph !== "third_place" && !ph.includes("terceiro") && !m.details?.is_third_place;
       });
-      if (knockoutMatches.length > 0) {
-        const maxRound = Math.max(...knockoutMatches.map((m: any) => Number(m.round || m.round_number || 1)));
-        finalMatch = knockoutMatches.find((m: any) => Number(m.round || m.round_number || 1) === maxRound);
+      if (nonThird.length > 0) {
+        const maxRound = Math.max(...nonThird.map((m: any) => Number(m.round || m.round_number || 1)));
+        finalMatch = nonThird.find((m: any) => Number(m.round || m.round_number || 1) === maxRound);
       }
     }
 
     const isSemifinal =
-      phaseStr.includes("semi") ||
-      roundLabel.includes("semi") ||
-      matchTitle.includes("semi") ||
-      (finalMatch && match.id !== finalMatch.id && (match.next_match_id === finalMatch.id || match.round === 1));
+      !isGroupStageMatch &&
+      !isThirdPlaceMatch &&
+      !isGrandFinalMatch &&
+      (phaseStr.includes("semi") ||
+        roundLabel.includes("semi") ||
+        (finalMatch &&
+          match.id !== finalMatch.id &&
+          (!autoDetectedThirdPlace || match.id !== autoDetectedThirdPlace.id) &&
+          (match.next_match_id === finalMatch.id || Number(match.round || 1) === 1)));
 
     if (isSemifinal && match.tournament_id) {
       // 1. Identificação Estrita da Origem (Semifinal 1 vs Semifinal 2)
       // Filtra as semifinais do torneio ordenando estritamente por ordem, criação e id
-      const allSemis = (tourneyMatches || [])
+      const allSemis = (allKnockoutMatches || [])
         .filter((m: any) => {
           if (finalMatch && m.id === finalMatch.id) return false;
+          if (autoDetectedThirdPlace && m.id === autoDetectedThirdPlace.id) return false;
           const ph = String(m.phase || "").toLowerCase().trim();
           let d: any = m.details;
           if (typeof d === "string") {
@@ -2253,11 +2454,21 @@ export async function completeMatchAction(
           }
           const rl = String(d?.round_label || "").toLowerCase().trim();
           const mt = String(d?.match_title || "").toLowerCase().trim();
+          if (
+            ph === "third_place" ||
+            ph.includes("terceiro") ||
+            Boolean(d?.is_third_place) ||
+            rl.includes("3º") ||
+            rl.includes("terceiro")
+          ) {
+            return false;
+          }
           return (
             ph.includes("semi") ||
             rl.includes("semi") ||
             mt.includes("semi") ||
-            (finalMatch && m.next_match_id === finalMatch.id)
+            (finalMatch && m.next_match_id === finalMatch.id) ||
+            allKnockoutMatches.length <= 4
           );
         })
         .sort((a: any, b: any) => {
@@ -2313,11 +2524,9 @@ export async function completeMatchAction(
         else if (semiIndex === 1) detectedSemi = 2;
       }
 
-      // Validação estrita de segurança: se a origem não puder ser identificada, aborta com erro
+      // Fallback seguro caso a ordem da semifinal não tenha sido explicitada: preenche o slot disponível da Final
       if (!detectedSemi) {
-        throw new Error(
-          `[finishMatch] Não foi possível determinar com precisão se a partida ${match.id} é a Semifinal 1 ou Semifinal 2. Abortando atualização para não corromper os slots da Grande Final.`
-        );
+        detectedSemi = finalMatch && finalMatch.team_a_id && !finalMatch.team_b_id ? 2 : 1;
       }
 
       const isSemi1 = detectedSemi === 1;
@@ -2392,29 +2601,33 @@ export async function completeMatchAction(
         .maybeSingle();
 
       const hasThirdPlace = Boolean(
+        autoDetectedThirdPlace ||
         tourneyRow?.has_third_place_match ||
         tourneyRow?.match_rules?.has_third_place_match
       );
 
       if (hasThirdPlace && finalLoserId) {
-        let thirdMatch: any = (tourneyMatches || []).find((m: any) => {
-          const ph = String(m.phase || "").toLowerCase().trim();
-          let d: any = m.details;
-          if (typeof d === "string") {
-            try { d = JSON.parse(d); } catch (_) { d = {}; }
-          }
-          const rl = String(d?.round_label || "").toLowerCase().trim();
-          const mt = String(d?.match_title || "").toLowerCase().trim();
-          const full = `${ph} ${rl} ${mt}`;
-          return (
-            ph === "third_place" ||
-            ph === "terceiro_lugar" ||
-            full.includes("third") ||
-            full.includes("terceiro") ||
-            full.includes("3º") ||
-            full.includes("3o")
-          );
-        });
+        let thirdMatch: any =
+          autoDetectedThirdPlace ||
+          (tourneyMatches || []).find((m: any) => {
+            const ph = String(m.phase || "").toLowerCase().trim();
+            let d: any = m.details;
+            if (typeof d === "string") {
+              try { d = JSON.parse(d); } catch (_) { d = {}; }
+            }
+            const rl = String(d?.round_label || "").toLowerCase().trim();
+            const mt = String(d?.match_title || "").toLowerCase().trim();
+            const full = `${ph} ${rl} ${mt}`;
+            return (
+              Boolean(d?.is_third_place) ||
+              ph === "third_place" ||
+              ph === "terceiro_lugar" ||
+              full.includes("third") ||
+              full.includes("terceiro") ||
+              full.includes("3º") ||
+              full.includes("3o")
+            );
+          });
 
         if (!thirdMatch) {
           const { data: thirdCandidates } = await supabase

@@ -17,6 +17,7 @@ import {
   FileText,
   Mail,
   Upload,
+  ArrowLeftRight,
 } from "lucide-react";
 import { Tournament, SportType, Team } from "@/types";
 import { supabase } from "@/lib/supabase";
@@ -123,6 +124,7 @@ export default function PublicRegistrationForm({
   const [captainName, setCaptainName] = useState(
     user?.user_metadata?.full_name || user?.user_metadata?.name || ""
   );
+  const [captainEmail, setCaptainEmail] = useState(user?.email || "");
   const [partnerName, setPartnerName] = useState("");
   const [partnerEmail, setPartnerEmail] = useState("");
   const [contact, setContact] = useState("");
@@ -178,50 +180,96 @@ export default function PublicRegistrationForm({
 
     if (activeInitialData) {
       setTeamName(activeInitialData.name || "");
+      const savedAnswers = activeInitialData.custom_registration_answers || {};
+      const savedAthleteMembers: any[] = Array.isArray(savedAnswers.__athlete_members)
+        ? savedAnswers.__athlete_members
+        : [];
+      const savedCapFromJson = savedAthleteMembers.find((m: any) => m.is_captain);
+      const savedNonCapFromJson = savedAthleteMembers.find((m: any) => !m.is_captain);
+      const savedCapFromMembers = Array.isArray(activeInitialData.members)
+        ? activeInitialData.members.find((m: any) => m.is_captain)
+        : null;
+      const savedNonCapFromMembers = Array.isArray(activeInitialData.members)
+        ? activeInitialData.members.find((m: any) => !m.is_captain)
+        : null;
+
       const cap =
         activeInitialData.player1 ||
         activeInitialData.manager_name ||
+        savedCapFromJson?.name ||
+        savedCapFromMembers?.name ||
         (Array.isArray(activeInitialData.players) ? activeInitialData.players[0] : "") ||
         user?.user_metadata?.full_name ||
         user?.user_metadata?.name ||
         "";
       setCaptainName(cap);
 
+      const resolvedCapEmail =
+        activeInitialData.captainEmail ??
+        savedCapFromMembers?.email ??
+        savedCapFromJson?.email ??
+        savedAnswers["E-mail do Capitão"] ??
+        savedAnswers["E-mail"] ??
+        user?.email ??
+        "";
+      setCaptainEmail(resolvedCapEmail);
+
       const p2 =
         activeInitialData.player2 ||
+        savedNonCapFromJson?.name ||
+        savedNonCapFromMembers?.name ||
         (Array.isArray(activeInitialData.players) ? activeInitialData.players[1] : "") ||
         "";
       setPartnerName(p2);
 
-      if (activeInitialData.partnerEmail !== undefined) {
-        setPartnerEmail(activeInitialData.partnerEmail || "");
-      } else if (Array.isArray(activeInitialData.members)) {
-        const nonCaptain = activeInitialData.members.find((m: any) => !m.is_captain);
-        setPartnerEmail(nonCaptain?.email || "");
-      }
+      const resolvedPartnerEmail =
+        activeInitialData.partnerEmail ??
+        savedNonCapFromMembers?.email ??
+        savedNonCapFromJson?.email ??
+        savedAnswers["E-mail do Jogador 2"] ??
+        "";
+      setPartnerEmail(resolvedPartnerEmail);
 
       setContact(activeInitialData.contact || activeInitialData.manager_phone || activeInitialData.phone || "");
-      setCustomAnswers(activeInitialData.custom_registration_answers || {});
+      setCustomAnswers(savedAnswers);
       if (activeInitialData.declared_skill_level !== undefined) {
         setDeclaredSkillLevel(activeInitialData.declared_skill_level || "");
       }
 
-      if (Array.isArray(activeInitialData.members) && activeInitialData.members.length > 0) {
-        const nonCapMembers = activeInitialData.members
-          .filter((m: any) => !m.is_captain)
-          .map((m: any) => ({
-            name: m.name || "",
-            email: m.email || "",
-            cpf: m.cpf || "",
-            phone: m.phone || "",
-          }));
-        const capMember = activeInitialData.members.find((m: any) => m.is_captain);
-        if (capMember?.cpf) setCaptainCpf(capMember.cpf);
-        if (capMember?.phone && !activeInitialData.contact) setContact(capMember.phone);
-        const firstNonCap = activeInitialData.members.find((m: any) => !m.is_captain);
+      if (
+        (Array.isArray(activeInitialData.members) && activeInitialData.members.length > 0) ||
+        savedAthleteMembers.length > 0
+      ) {
+        const dbNonCap = Array.isArray(activeInitialData.members)
+          ? activeInitialData.members.filter((m: any) => !m.is_captain)
+          : [];
+        const jsonNonCap = savedAthleteMembers.filter((m: any) => !m.is_captain);
+        const maxLen = Math.max(dbNonCap.length, jsonNonCap.length);
+        const mergedNonCap: { name: string; email: string; cpf?: string; phone?: string }[] = [];
+
+        for (let idx = 0; idx < maxLen; idx++) {
+          const dbM = dbNonCap[idx] || {};
+          const jsM = jsonNonCap[idx] || {};
+          mergedNonCap.push({
+            name: dbM.name || jsM.name || (Array.isArray(activeInitialData.roster) ? activeInitialData.roster[idx + 1] : "") || "",
+            email: dbM.email || jsM.email || "",
+            cpf: dbM.cpf || jsM.cpf || "",
+            phone: dbM.phone || jsM.phone || "",
+          });
+        }
+
+        const capCpf = savedCapFromMembers?.cpf || savedCapFromJson?.cpf || savedAnswers["CPF do Capitão"] || savedAnswers["CPF"] || "";
+        if (capCpf) setCaptainCpf(capCpf);
+        const capPhone = savedCapFromMembers?.phone || savedCapFromJson?.phone || "";
+        if (capPhone && !activeInitialData.contact) setContact(capPhone);
+
+        const firstNonCap = mergedNonCap[0];
         if (firstNonCap?.cpf) setPartnerCpf(firstNonCap.cpf);
+        else if (savedAnswers["CPF do Jogador 2"]) setPartnerCpf(savedAnswers["CPF do Jogador 2"]);
         if (firstNonCap?.phone) setPartnerPhone(firstNonCap.phone);
-        setAthletes(nonCapMembers);
+        else if (savedAnswers["Telefone do Jogador 2"]) setPartnerPhone(savedAnswers["Telefone do Jogador 2"]);
+
+        setAthletes(mergedNonCap);
       } else if (Array.isArray(activeInitialData.roster) && activeInitialData.roster.length > 1) {
         setAthletes(
           activeInitialData.roster.slice(1).map((rName: string) => ({
@@ -232,8 +280,15 @@ export default function PublicRegistrationForm({
       } else {
         setAthletes([]);
       }
+    } else {
+      if (!captainName && (user?.user_metadata?.full_name || user?.user_metadata?.name)) {
+        setCaptainName(user?.user_metadata?.full_name || user?.user_metadata?.name || "");
+      }
+      if (!captainEmail && user?.email) {
+        setCaptainEmail(user.email);
+      }
     }
-  }, [isOpen, activeInitialData, user?.user_metadata?.full_name, user?.user_metadata?.name]);
+  }, [isOpen, activeInitialData, user?.user_metadata?.full_name, user?.user_metadata?.name, user?.email]);
 
   // 1. Chave Única de Armazenamento para Auto-Save no LocalStorage
   const storageKey = `sportconnect_draft_${tournament.id}`;
@@ -255,6 +310,7 @@ export default function PublicRegistrationForm({
         if (draft && typeof draft === "object") {
           if (draft.teamName !== undefined) setTeamName(draft.teamName);
           if (draft.captainName !== undefined) setCaptainName(draft.captainName);
+          if (draft.captainEmail !== undefined) setCaptainEmail(draft.captainEmail);
           if (draft.partnerName !== undefined) setPartnerName(draft.partnerName);
           if (draft.partnerEmail !== undefined) setPartnerEmail(draft.partnerEmail);
           if (draft.partnerCpf !== undefined) setPartnerCpf(draft.partnerCpf);
@@ -303,6 +359,7 @@ export default function PublicRegistrationForm({
         const draftData = {
           teamName,
           captainName,
+          captainEmail,
           partnerName,
           partnerEmail,
           partnerCpf,
@@ -325,6 +382,7 @@ export default function PublicRegistrationForm({
   }, [
     teamName,
     captainName,
+    captainEmail,
     partnerName,
     partnerEmail,
     partnerCpf,
@@ -338,6 +396,28 @@ export default function PublicRegistrationForm({
     isOpen,
     storageKey,
   ]);
+
+  // Função rápida para inverter os dados entre Capitão e Parceiro
+  const handleSwapCaptainAndPartner = () => {
+    const prevCapName = captainName;
+    const prevCapEmail = captainEmail;
+    const prevCapCpf = captainCpf;
+    const prevCapPhone = contact;
+
+    setCaptainName(partnerName);
+    setPartnerName(prevCapName);
+
+    setCaptainEmail(partnerEmail);
+    setPartnerEmail(prevCapEmail);
+
+    setCaptainCpf(partnerCpf);
+    setPartnerCpf(prevCapCpf);
+
+    if (partnerPhone || prevCapPhone) {
+      setContact(partnerPhone || prevCapPhone);
+      setPartnerPhone(prevCapPhone);
+    }
+  };
 
   // Função para limpar rascunho manualmente
   const handleClearDraft = () => {
@@ -426,6 +506,7 @@ export default function PublicRegistrationForm({
     p1: string;
     p2: string;
     compiledRoster: string[];
+    captainEmail: string;
     captainCpf: string;
     contact: string;
     partnerName: string;
@@ -443,6 +524,7 @@ export default function PublicRegistrationForm({
     p1: string;
     p2: string;
     compiledRoster: string[];
+    captainEmail: string;
     captainCpf: string;
     contact: string;
     partnerName: string;
@@ -464,6 +546,7 @@ export default function PublicRegistrationForm({
       p1,
       p2,
       compiledRoster,
+      captainEmail: paramCaptainEmail,
       captainCpf,
       contact,
       partnerName,
@@ -476,30 +559,121 @@ export default function PublicRegistrationForm({
       uploadedReceiptPath,
     } = params;
 
+    const effectiveCapEmail = (paramCaptainEmail || captainEmail || user.email || "").trim().toLowerCase();
+
     let newlyCreatedTeamId: string | null = null;
 
+    const isDuplicateConflictError = (err: unknown): boolean => {
+      if (!err || typeof err !== "object") {
+        const str = String(err || "").toLowerCase();
+        return (
+          str.includes("409") ||
+          str.includes("23505") ||
+          str.includes("team_members_user_id_email_key") ||
+          str.includes("duplicate key") ||
+          str.includes("unique constraint")
+        );
+      }
+      const e = err as { code?: unknown; status?: unknown; message?: unknown; details?: unknown };
+      const code = String(e.code || "");
+      const status = Number(e.status || 0);
+      const msg = `${String(e.message || "")} ${String(e.details || "")}`.toLowerCase();
+      return (
+        status === 409 ||
+        code === "23505" ||
+        code === "409" ||
+        msg.includes("409") ||
+        msg.includes("23505") ||
+        msg.includes("team_members_user_id_email_key") ||
+        msg.includes("duplicate key") ||
+        msg.includes("unique constraint")
+      );
+    };
+
+    const mapDbTeamRow = (row: any): Team => ({
+      id: row.id,
+      name: row.name,
+      user_id: row.user_id,
+      players: [row.player1, row.player2],
+      roster: row.roster,
+      createdAt: row.created_at || new Date().toISOString(),
+      status: row.status,
+      tournamentId: row.tournament_id,
+      payment_status: row.payment_status,
+      payment_proof_url: row.payment_proof_url,
+      manager_name: row.manager_name,
+      category: row.category,
+      contact: row.contact,
+      custom_registration_answers: row.custom_registration_answers || formattedCustomAnswers,
+    });
+
+    const rollbackCreatedTeam = async (teamIdToRollback: string) => {
+      try {
+        await supabase.from("team_members").delete().eq("team_id", teamIdToRollback);
+      } catch { }
+      try {
+        await supabase.from("teams").delete().eq("id", teamIdToRollback);
+      } catch { }
+      try {
+        await deleteOrphanTeam(teamIdToRollback);
+      } catch { }
+    };
+
     try {
+      // 0. Idempotência: verifica se o usuário já possui inscrição ativa/pendente neste torneio
+      let targetTeamIdToReuse: string | null = createdTeam?.id || null;
+      if (!targetTeamIdToReuse && user?.id) {
+        const { data: existingRows } = await supabase
+          .from("teams")
+          .select("*")
+          .eq("tournament_id", tournament.id)
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false });
+
+        const activeExisting = (existingRows || []).find(
+          (row: any) =>
+            row.status !== "CANCELED" &&
+            row.status !== "CANCELLED" &&
+            row.payment_status !== "CANCELED" &&
+            row.payment_status !== "CANCELLED" &&
+            row.cancellation_status !== "REFUNDED"
+        );
+
+        if (activeExisting) {
+          const alreadyConfirmed =
+            activeExisting.status === "PAID" ||
+            activeExisting.status === "CONFIRMED" ||
+            activeExisting.payment_status === "PAID" ||
+            activeExisting.payment_status === "APPROVED";
+
+          if (alreadyConfirmed) {
+            throw new Error("Esta equipa ou e-mail já está registada neste torneio.");
+          }
+
+          targetTeamIdToReuse = activeExisting.id;
+        }
+      }
       // 1. Prepara dados detalhados dos integrantes para persistência em 'teams'
       const rosterDetails = [
         {
           name: p1,
-          email: user.email || "",
+          email: effectiveCapEmail,
           is_captain: true,
           cpf: captainCpf.trim() || null,
           phone: contact.trim() || null,
         },
         ...(isDuplasSport && partnerName.trim()
           ? [
-              {
-                name: partnerName.trim(),
-                email: partnerEmail.trim().toLowerCase(),
-                is_captain: false,
-                cpf: partnerCpf.trim() || null,
-                phone: partnerPhone.trim() || null,
-              },
-            ]
+            {
+              name: partnerName.trim(),
+              email: partnerEmail.trim().toLowerCase(),
+              is_captain: false,
+              cpf: partnerCpf.trim() || null,
+              phone: partnerPhone.trim() || null,
+            },
+          ]
           : isTeamSport
-          ? athletes
+            ? athletes
               .filter((ath) => ath.name.trim())
               .map((ath) => ({
                 name: ath.name.trim(),
@@ -508,7 +682,7 @@ export default function PublicRegistrationForm({
                 cpf: ath.cpf?.trim() || null,
                 phone: ath.phone?.trim() || null,
               }))
-          : []),
+            : []),
       ];
 
       const skillLevelLabelMap: Record<string, string> = {
@@ -525,7 +699,7 @@ export default function PublicRegistrationForm({
 
       const enrichedCustomAnswers: Record<string, any> = {
         ...(contact.trim() ? { "Contato (WhatsApp)": contact.trim() } : {}),
-        ...(user.email ? { "E-mail": user.email } : {}),
+        ...(effectiveCapEmail ? { "E-mail do Capitão": effectiveCapEmail, "E-mail": effectiveCapEmail } : {}),
         ...(captainCpf.trim() ? { [!isDuplasSport && !isTeamSport ? "CPF" : "CPF do Capitão"]: captainCpf.trim() } : {}),
         ...(isDuplasSport && partnerName.trim() ? { "Jogador 2 (Parceiro)": partnerName.trim() } : {}),
         ...(isDuplasSport && partnerEmail.trim() ? { "E-mail do Jogador 2": partnerEmail.trim().toLowerCase() } : {}),
@@ -555,24 +729,24 @@ export default function PublicRegistrationForm({
           String(tournament.gender_category || "").toUpperCase() === "MASCULINO"
             ? "Masculino"
             : String(tournament.gender_category || "").toUpperCase() === "FEMININO"
-            ? "Feminino"
-            : "Misto",
+              ? "Feminino"
+              : "Misto",
         custom_registration_answers: enrichedCustomAnswers,
         declared_skill_level: isAllSkillLevels ? declaredSkillLevel : null,
       };
 
-      let { data: insertedTeam, error: insertError } = createdTeam?.id
+      let { data: insertedTeam, error: insertError } = targetTeamIdToReuse
         ? await supabase
-            .from("teams")
-            .update(payload)
-            .eq("id", createdTeam.id)
-            .select()
-            .single()
+          .from("teams")
+          .update(payload)
+          .eq("id", targetTeamIdToReuse)
+          .select()
+          .single()
         : await supabase
-            .from("teams")
-            .insert(payload)
-            .select()
-            .single();
+          .from("teams")
+          .insert(payload)
+          .select()
+          .single();
 
       if (
         insertError &&
@@ -583,28 +757,31 @@ export default function PublicRegistrationForm({
       ) {
         const safePayload = { ...payload };
         delete safePayload.amount_paid;
-        const retryRes = createdTeam?.id
+        const retryRes = targetTeamIdToReuse
           ? await supabase
-              .from("teams")
-              .update(safePayload)
-              .eq("id", createdTeam.id)
-              .select()
-              .single()
+            .from("teams")
+            .update(safePayload)
+            .eq("id", targetTeamIdToReuse)
+            .select()
+            .single()
           : await supabase
-              .from("teams")
-              .insert(safePayload)
-              .select()
-              .single();
+            .from("teams")
+            .insert(safePayload)
+            .select()
+            .single();
         insertedTeam = retryRes.data;
         insertError = retryRes.error;
       }
 
       if (insertError || !insertedTeam) {
         console.error("ERRO COMPLETO AO INSERIR EQUIPE:", insertError);
+        if (isDuplicateConflictError(insertError)) {
+          throw new Error("Esta equipa ou e-mail já está registada neste torneio.");
+        }
         throw insertError || new Error("Falha ao registrar equipe.");
       }
 
-      if (!createdTeam?.id && insertedTeam?.id) {
+      if (!targetTeamIdToReuse && insertedTeam?.id) {
         newlyCreatedTeamId = insertedTeam.id;
       }
 
@@ -620,11 +797,32 @@ export default function PublicRegistrationForm({
       }[] = [];
 
       // A. Capitão informado no formulário (único com is_captain: true)
+      const resolveUserIdByEmail = async (emailStr: string): Promise<string | null> => {
+        const clean = (emailStr || "").trim().toLowerCase();
+        if (!clean) return null;
+        if (user.email && clean === user.email.trim().toLowerCase()) {
+          return user.id;
+        }
+        try {
+          const { data: profileFound } = await supabase
+            .from("profiles")
+            .select("id")
+            .eq("email", clean)
+            .maybeSingle();
+          return profileFound?.id || null;
+        } catch (pErr) {
+          console.warn("Aviso ao buscar perfil por email:", pErr);
+          return null;
+        }
+      };
+
+      const captainMatchedUserId = await resolveUserIdByEmail(effectiveCapEmail);
+
       teamMembersToInsert.push({
         team_id: insertedTeam.id,
-        user_id: user.id,
+        user_id: captainMatchedUserId,
         name: p1,
-        email: user.email || "",
+        email: effectiveCapEmail,
         is_captain: true,
         cpf: captainCpf.trim() || null,
         phone: contact.trim() || null,
@@ -659,22 +857,7 @@ export default function PublicRegistrationForm({
       }
 
       for (const member of otherMembers) {
-        let matchedUserId: string | null = null;
-        if (member.email) {
-          try {
-            const { data: profileFound } = await supabase
-              .from("profiles")
-              .select("id")
-              .eq("email", member.email)
-              .maybeSingle();
-
-            if (profileFound?.id) {
-              matchedUserId = profileFound.id;
-            }
-          } catch (pErr) {
-            console.warn("Aviso ao buscar perfil por email:", pErr);
-          }
-        }
+        const matchedUserId = await resolveUserIdByEmail(member.email);
 
         teamMembersToInsert.push({
           team_id: insertedTeam.id,
@@ -697,8 +880,8 @@ export default function PublicRegistrationForm({
       }));
 
       if (sanitizedMembers.length > 0) {
-        if (createdTeam?.id) {
-          await supabase.from("team_members").delete().eq("team_id", createdTeam.id);
+        if (targetTeamIdToReuse) {
+          await supabase.from("team_members").delete().eq("team_id", targetTeamIdToReuse);
         }
 
         const { error: tmError } = await supabase
@@ -708,37 +891,20 @@ export default function PublicRegistrationForm({
         if (tmError) {
           console.error("ERRO CRÍTICO AO INSERIR MEMBROS DA EQUIPE (ROLLBACK OBRIGATÓRIO):", tmError);
           if (newlyCreatedTeamId) {
-            try {
-              await supabase.from("teams").delete().eq("id", newlyCreatedTeamId);
-            } catch {}
-            try {
-              await deleteOrphanTeam(newlyCreatedTeamId);
-            } catch {}
+            await rollbackCreatedTeam(newlyCreatedTeamId);
             newlyCreatedTeamId = null;
+          }
+          if (isDuplicateConflictError(tmError)) {
+            throw new Error("Esta equipa ou e-mail já está registada neste torneio.");
           }
           throw tmError;
         }
       }
 
-      const mappedTeam: Team = {
-        id: insertedTeam.id,
-        name: insertedTeam.name,
-        user_id: insertedTeam.user_id,
-        players: [insertedTeam.player1, insertedTeam.player2],
-        roster: insertedTeam.roster,
-        createdAt: insertedTeam.created_at || new Date().toISOString(),
-        status: insertedTeam.status,
-        tournamentId: insertedTeam.tournament_id,
-        payment_status: insertedTeam.payment_status,
-        payment_proof_url: insertedTeam.payment_proof_url,
-        manager_name: insertedTeam.manager_name,
-        category: insertedTeam.category,
-        contact: insertedTeam.contact,
-        custom_registration_answers: insertedTeam.custom_registration_answers || formattedCustomAnswers,
-      };
+      const mappedTeam: Team = mapDbTeamRow(insertedTeam);
 
       setTeams((prev: Team[]) =>
-        createdTeam?.id
+        targetTeamIdToReuse
           ? prev.map((t) => (t.id === mappedTeam.id ? mappedTeam : t))
           : [...prev, mappedTeam]
       );
@@ -747,7 +913,7 @@ export default function PublicRegistrationForm({
       if (typeof window !== "undefined") {
         try {
           localStorage.removeItem(storageKey);
-        } catch {}
+        } catch { }
       }
 
       try {
@@ -756,17 +922,15 @@ export default function PublicRegistrationForm({
           tournamentName: tournament.name,
           teamName: finalName,
         });
-      } catch {}
+      } catch { }
 
       return mappedTeam;
     } catch (err) {
       if (newlyCreatedTeamId) {
-        try {
-          await supabase.from("teams").delete().eq("id", newlyCreatedTeamId);
-        } catch {}
-        try {
-          await deleteOrphanTeam(newlyCreatedTeamId);
-        } catch {}
+        await rollbackCreatedTeam(newlyCreatedTeamId);
+      }
+      if (isDuplicateConflictError(err)) {
+        throw new Error("Esta equipa ou e-mail já está registada neste torneio.");
       }
       throw err;
     }
@@ -1110,6 +1274,27 @@ export default function PublicRegistrationForm({
 
       // Se estiver em modo de edição de inscrição existente, chama a Server Action com trava de chaveamento
       if (isEditMode && activeInitialData?.id) {
+        const resolveEditUserIdByEmail = async (emailStr: string): Promise<string | null> => {
+          const clean = (emailStr || "").trim().toLowerCase();
+          if (!clean) return null;
+          if (user.email && clean === user.email.trim().toLowerCase()) {
+            return user.id;
+          }
+          try {
+            const { data: profileFound } = await supabase
+              .from("profiles")
+              .select("id")
+              .eq("email", clean)
+              .maybeSingle();
+            return profileFound?.id || null;
+          } catch {
+            return null;
+          }
+        };
+
+        const cleanCapEditEmail = (captainEmail || user.email || "").trim().toLowerCase();
+        const capEditUserId = await resolveEditUserIdByEmail(cleanCapEditEmail);
+
         const otherEditMembers: {
           name: string;
           email: string;
@@ -1145,9 +1330,9 @@ export default function PublicRegistrationForm({
           phone?: string | null;
         }[] = [
           {
-            user_id: user.id,
+            user_id: capEditUserId,
             name: p1,
-            email: user.email || "",
+            email: cleanCapEditEmail,
             is_captain: true,
             cpf: captainCpf.trim() || null,
             phone: contact.trim() || null,
@@ -1155,19 +1340,7 @@ export default function PublicRegistrationForm({
         ];
 
         for (const member of otherEditMembers) {
-          let matchedUserId: string | null = null;
-          if (member.email) {
-            try {
-              const { data: profileFound } = await supabase
-                .from("profiles")
-                .select("id")
-                .eq("email", member.email)
-                .maybeSingle();
-              if (profileFound?.id) matchedUserId = profileFound.id;
-            } catch {
-              // ignore
-            }
-          }
+          const matchedUserId = await resolveEditUserIdByEmail(member.email);
           editMembersPayload.push({
             user_id: matchedUserId,
             name: member.name,
@@ -1178,6 +1351,17 @@ export default function PublicRegistrationForm({
           });
         }
 
+        const enrichedEditCustomAnswers: Record<string, any> = {
+          ...formattedCustomAnswers,
+          ...(contact.trim() ? { "Contato (WhatsApp)": contact.trim() } : {}),
+          ...(cleanCapEditEmail ? { "E-mail do Capitão": cleanCapEditEmail, "E-mail": cleanCapEditEmail } : {}),
+          ...(captainCpf.trim() ? { [!isDuplasSport && !isTeamSport ? "CPF" : "CPF do Capitão"]: captainCpf.trim() } : {}),
+          ...(isDuplasSport && partnerName.trim() ? { "Jogador 2 (Parceiro)": partnerName.trim() } : {}),
+          ...(isDuplasSport && partnerEmail.trim() ? { "E-mail do Jogador 2": partnerEmail.trim().toLowerCase() } : {}),
+          ...(isDuplasSport && partnerCpf.trim() ? { "CPF do Jogador 2": partnerCpf.trim() } : {}),
+          ...(isDuplasSport && partnerPhone.trim() ? { "Telefone do Jogador 2": partnerPhone.trim() } : {}),
+        };
+
         const res = await updateRegistration(activeInitialData.id, {
           name: finalName,
           manager_name: p1,
@@ -1185,7 +1369,7 @@ export default function PublicRegistrationForm({
           player2: p2 || "",
           roster: compiledRoster,
           contact: contact.trim(),
-          custom_registration_answers: formattedCustomAnswers,
+          custom_registration_answers: enrichedEditCustomAnswers,
           declared_skill_level: isAllSkillLevels ? declaredSkillLevel : null,
           members: editMembersPayload,
         });
@@ -1214,7 +1398,7 @@ export default function PublicRegistrationForm({
           category: updatedTeamData.category || "Geral",
           contact: contact.trim(),
           custom_registration_answers: formattedCustomAnswers,
-        declared_skill_level: isAllSkillLevels ? declaredSkillLevel : null,
+          declared_skill_level: isAllSkillLevels ? declaredSkillLevel : null,
         };
 
         setTeams((prev: Team[]) =>
@@ -1224,7 +1408,7 @@ export default function PublicRegistrationForm({
         if (typeof window !== "undefined") {
           try {
             localStorage.removeItem(storageKey);
-          } catch {}
+          } catch { }
         }
 
         onSuccess?.();
@@ -1233,6 +1417,65 @@ export default function PublicRegistrationForm({
       }
 
       // Se houver taxa de inscrição e o atleta NÃO anexou comprovante prévio nesta etapa inicial:
+      // Verifica antes se já existe inscrição pendente (idempotência) para retomar o pagamento sem duplicar
+      if (!isEditMode && !createdTeam?.id && user?.id) {
+        const { data: existingTeams } = await supabase
+          .from("teams")
+          .select("*")
+          .eq("tournament_id", tournament.id)
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false });
+
+        const activeExisting = (existingTeams || []).find(
+          (row: any) =>
+            row.status !== "CANCELED" &&
+            row.status !== "CANCELLED" &&
+            row.payment_status !== "CANCELED" &&
+            row.payment_status !== "CANCELLED" &&
+            row.cancellation_status !== "REFUNDED"
+        );
+
+        if (activeExisting) {
+          const isAlreadyConfirmed =
+            activeExisting.status === "PAID" ||
+            activeExisting.status === "CONFIRMED" ||
+            activeExisting.payment_status === "PAID" ||
+            activeExisting.payment_status === "APPROVED";
+
+          if (isAlreadyConfirmed) {
+            const msg = "Esta equipa ou e-mail já está registada neste torneio.";
+            setErrorMessage(msg);
+            setToast({ message: msg, type: "error" });
+            setIsSubmitting(false);
+            return;
+          }
+
+          if (entryFee > 0) {
+            const existingMappedTeam: Team = {
+              id: activeExisting.id,
+              name: activeExisting.name,
+              user_id: activeExisting.user_id,
+              players: [activeExisting.player1, activeExisting.player2],
+              roster: activeExisting.roster,
+              createdAt: activeExisting.created_at || new Date().toISOString(),
+              status: activeExisting.status,
+              tournamentId: activeExisting.tournament_id,
+              payment_status: activeExisting.payment_status,
+              payment_proof_url: activeExisting.payment_proof_url,
+              manager_name: activeExisting.manager_name,
+              category: activeExisting.category,
+              contact: activeExisting.contact,
+              custom_registration_answers:
+                activeExisting.custom_registration_answers || formattedCustomAnswers,
+            };
+            setCreatedTeam(existingMappedTeam);
+            setIsSubmitting(false);
+            setStep("checkout");
+            return;
+          }
+        }
+      }
+
       // Aplica o atraso na inserção (Delayed DB Insert). Os dados validados são mantidos no estado local
       // e nenhuma gravação ocorre no Supabase até que o comprovante seja anexado ou o pagamento postergado no checkout.
       if (entryFee > 0 && !uploadedReceiptPath && !isEditMode) {
@@ -1241,6 +1484,7 @@ export default function PublicRegistrationForm({
           p1,
           p2,
           compiledRoster,
+          captainEmail,
           captainCpf,
           contact,
           partnerName,
@@ -1262,6 +1506,7 @@ export default function PublicRegistrationForm({
         p1,
         p2,
         compiledRoster,
+        captainEmail,
         captainCpf,
         contact,
         partnerName,
@@ -1288,7 +1533,22 @@ export default function PublicRegistrationForm({
       }
     } catch (err: unknown) {
       console.error("ERRO COMPLETO NA INSCRIÇÃO:", err);
-      const userMessage = "Erro ao registar equipa. Por favor, tente novamente.";
+      const rawErr = err as { code?: unknown; status?: unknown; message?: unknown; details?: unknown } | null;
+      const errText = `${String(rawErr?.message || "")} ${String(rawErr?.details || "")}`.toLowerCase();
+      const isConflict =
+        Number(rawErr?.status || 0) === 409 ||
+        String(rawErr?.code || "") === "23505" ||
+        errText.includes("409") ||
+        errText.includes("23505") ||
+        errText.includes("team_members_user_id_email_key") ||
+        errText.includes("duplicate key") ||
+        errText.includes("já está registada");
+
+      const userMessage = isConflict
+        ? "Esta equipa ou e-mail já está registada neste torneio."
+        : (err instanceof Error && err.message
+            ? err.message
+            : "Erro ao registar equipa. Por favor, tente novamente.");
       setErrorMessage(userMessage);
       setToast({ message: userMessage, type: "error" });
     } finally {
@@ -1302,11 +1562,10 @@ export default function PublicRegistrationForm({
       {toast && (
         <div className="fixed top-6 right-6 z-[9999] animate-fadeIn max-w-sm w-full px-4 pointer-events-none">
           <div
-            className={`flex items-center justify-between gap-3 p-4 rounded-2xl shadow-2xl border backdrop-blur-md pointer-events-auto ${
-              toast.type === "error"
-                ? "bg-red-950/95 border-red-500/40 text-red-100 shadow-red-500/10"
-                : "bg-emerald-950/95 border-emerald-500/40 text-emerald-100 shadow-emerald-500/10"
-            }`}
+            className={`flex items-center justify-between gap-3 p-4 rounded-2xl shadow-2xl border backdrop-blur-md pointer-events-auto ${toast.type === "error"
+              ? "bg-red-950/95 border-red-500/40 text-red-100 shadow-red-500/10"
+              : "bg-emerald-950/95 border-emerald-500/40 text-emerald-100 shadow-emerald-500/10"
+              }`}
           >
             <div className="flex items-center gap-2.5">
               <AlertCircle className="h-5 w-5 text-red-400 shrink-0" />
@@ -1511,10 +1770,25 @@ export default function PublicRegistrationForm({
                       />
                     </div>
 
+                    <div className="flex items-center justify-between pt-1">
+                      <span className="text-[11px] font-bold text-zinc-400">
+                        Integrantes da Dupla (Capitão e Parceiro)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleSwapCaptainAndPartner}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700 hover:border-orange-500/50 text-[11px] font-bold text-orange-400 hover:text-orange-300 transition-all cursor-pointer active:scale-95"
+                        title="Inverter dados entre Capitão e Parceiro"
+                      >
+                        <ArrowLeftRight className="h-3 w-3" />
+                        <span>Trocar Capitão ↔ Parceiro</span>
+                      </button>
+                    </div>
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1.5">
                         <label className="text-xs font-black uppercase tracking-wider text-primary block">
-                          Nome do Capitão <span className="text-orange-500">*</span>
+                          Nome Completo do Capitão <span className="text-orange-500">*</span>
                         </label>
                         <input
                           type="text"
@@ -1528,7 +1802,7 @@ export default function PublicRegistrationForm({
 
                       <div className="space-y-1.5">
                         <label className="text-xs font-black uppercase tracking-wider text-primary block">
-                          Nome do Parceiro <span className="text-orange-500">*</span>
+                          Nome Completo do Parceiro <span className="text-orange-500">*</span>
                         </label>
                         <input
                           type="text"
@@ -1541,25 +1815,48 @@ export default function PublicRegistrationForm({
                       </div>
                     </div>
 
-                    {/* E-mail do Parceiro para vínculo automático de perfil */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <label className="text-xs font-black uppercase tracking-wider text-primary block">
-                          E-mail do Parceiro
-                        </label>
-                        <span className="text-[10px] text-muted">
-                          Vincula estatísticas automaticamente
-                        </span>
+                    {/* E-mail do Capitão e E-mail do Parceiro para vínculo automático de perfil */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <label className="text-xs font-black uppercase tracking-wider text-primary block">
+                            E-mail do Capitão
+                          </label>
+                          <span className="text-[10px] text-muted">
+                            Vínculo de conta
+                          </span>
+                        </div>
+                        <div className="relative">
+                          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
+                          <input
+                            type="email"
+                            value={captainEmail}
+                            onChange={(e) => setCaptainEmail(e.target.value)}
+                            placeholder="capitao@exemplo.com"
+                            className="w-full pl-10 pr-4 py-3 bg-canvas border border-subtle focus:border-orange-500 rounded-xl text-sm text-primary placeholder:text-muted outline-none transition-all shadow-inner"
+                          />
+                        </div>
                       </div>
-                      <div className="relative">
-                        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
-                        <input
-                          type="email"
-                          value={partnerEmail}
-                          onChange={(e) => setPartnerEmail(e.target.value)}
-                          placeholder="parceiro@exemplo.com (caso possua conta)"
-                          className="w-full pl-10 pr-4 py-3 bg-canvas border border-subtle focus:border-orange-500 rounded-xl text-sm text-primary placeholder:text-muted outline-none transition-all shadow-inner"
-                        />
+
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <label className="text-xs font-black uppercase tracking-wider text-primary block">
+                            E-mail do Parceiro
+                          </label>
+                          <span className="text-[10px] text-muted">
+                            Vínculo de conta
+                          </span>
+                        </div>
+                        <div className="relative">
+                          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
+                          <input
+                            type="email"
+                            value={partnerEmail}
+                            onChange={(e) => setPartnerEmail(e.target.value)}
+                            placeholder="parceiro@exemplo.com"
+                            className="w-full pl-10 pr-4 py-3 bg-canvas border border-subtle focus:border-orange-500 rounded-xl text-sm text-primary placeholder:text-muted outline-none transition-all shadow-inner"
+                          />
+                        </div>
                       </div>
                     </div>
 
@@ -2090,8 +2387,8 @@ export default function PublicRegistrationForm({
                         {isEditMode
                           ? "Salvando Alterações..."
                           : receiptFile
-                          ? "Enviando Comprovante e Registrando..."
-                          : "Registrando Equipe..."}
+                            ? "Enviando Comprovante e Registrando..."
+                            : "Registrando Equipe..."}
                       </span>
                     </>
                   ) : isEditMode ? (

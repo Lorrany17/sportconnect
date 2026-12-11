@@ -324,19 +324,38 @@ const mapMatchFromDb = (dbMatch: any, allTeams: Team[], dbMatches: any[]): Match
   const index = parts.length === 2 ? parseInt(parts[1], 10) : 1;
   const tableNumber = isNaN(index) ? 1 : index;
 
-  const prevPrefix = getPrevPrefix(prefix);
-  const isFirstRoundMatch = !prevPrefix || !dbMatches.some((dm) => {
-    const fid = getFriendlyIdFromUuid(dm.id);
-    return fid.startsWith(prevPrefix + "-");
-  });
+  const rawTeamAId = dbMatch.team_a_id || dbMatch.team1_id || null;
+  const rawTeamBId = dbMatch.team_b_id || dbMatch.team2_id || null;
+  const phaseUpper = String(dbMatch.phase || "").toUpperCase().trim();
+  const isGroupPhase =
+    Boolean(dbMatch.group_name) ||
+    phaseUpper === "GROUP_STAGE" ||
+    phaseUpper.startsWith("GROUP") ||
+    phaseUpper.includes("GRUPO");
+  const isLaterRound =
+    Number(dbMatch.round) > 1 ||
+    phaseUpper === "FINAL" ||
+    phaseUpper === "THIRD_PLACE" ||
+    phaseUpper.includes("TERCEIRO") ||
+    Boolean(dbMatch.details?.is_third_place) ||
+    dbMatches.some((dm) => dm.next_match_id === dbMatch.id);
+  const hasExactlyOneRealTeam =
+    (Boolean(rawTeamAId) && !rawTeamBId) || (!rawTeamAId && Boolean(rawTeamBId));
+  const isGenuineFirstRoundBye =
+    !isGroupPhase &&
+    !isLaterRound &&
+    hasExactlyOneRealTeam &&
+    (dbMatch.status === "COMPLETED" || dbMatch.status === "FINISHED");
 
-  const teamA = dbMatch.team_a_id === "bye"
+  const teamA = rawTeamAId === "bye"
     ? BYE_TEAM
-    : allTeams.find((t) => t.id === dbMatch.team_a_id) || (isFirstRoundMatch && dbMatch.team_a_id === null ? BYE_TEAM : getPlaceholderTeam(friendlyId, "A"));
+    : allTeams.find((t) => t.id === rawTeamAId) ||
+      (isGenuineFirstRoundBye && rawTeamAId === null ? BYE_TEAM : getPlaceholderTeam(friendlyId, "A"));
 
-  const teamB = dbMatch.team_b_id === "bye"
+  const teamB = rawTeamBId === "bye"
     ? BYE_TEAM
-    : allTeams.find((t) => t.id === dbMatch.team_b_id) || (isFirstRoundMatch && dbMatch.team_b_id === null ? BYE_TEAM : getPlaceholderTeam(friendlyId, "B"));
+    : allTeams.find((t) => t.id === rawTeamBId) ||
+      (isGenuineFirstRoundBye && rawTeamBId === null ? BYE_TEAM : getPlaceholderTeam(friendlyId, "B"));
 
   const phase = dbMatch.phase || getPhaseNameFromPrefix(prefix);
   const status = dbMatch.status as Match["status"];
@@ -405,10 +424,13 @@ const mapMatchFromDb = (dbMatch: any, allTeams: Team[], dbMatches: any[]): Match
     sets_a: setsA,
     sets_b: setsB,
     winnerId,
+    winner_id: dbMatch.winner_id || winnerId || null,
+    group_name: dbMatch.group_name || null,
+    details: dbMatch.details || undefined,
     team_a_id: dbMatch.team_a_id || dbMatch.team1_id,
     team_b_id: dbMatch.team_b_id || dbMatch.team2_id,
     round: dbMatch.round,
-    match_order: dbMatch.match_order,
+    match_order: dbMatch.match_order ?? dbMatch.details?.match_order,
     next_match_id: dbMatch.next_match_id,
     team1_id: dbMatch.team1_id || dbMatch.team_a_id,
     team2_id: dbMatch.team2_id || dbMatch.team_b_id,
@@ -539,7 +561,20 @@ export const TournamentContext = createContext<TournamentContextType | undefined
 
 export function TournamentProvider({ children }: { children: React.ReactNode }) {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
-  const [currentTournamentId, setCurrentTournamentId] = useState<string | null>(null);
+  const [currentTournamentId, setCurrentTournamentIdState] = useState<string | null>(null);
+  const currentTournamentIdRef = React.useRef<string | null>(null);
+
+  const setCurrentTournamentId = React.useCallback((id: string | null) => {
+    currentTournamentIdRef.current = id;
+    setCurrentTournamentIdState(id);
+    if (typeof window !== "undefined" && id) {
+      try {
+        localStorage.setItem("sc_current_tournament_id", id);
+      } catch {
+        // ignore
+      }
+    }
+  }, []);
   const [currentSportType, setCurrentSportType] = useState<SportType>("DOMINO");
   const [teams, setTeams] = useState<Team[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
@@ -549,6 +584,8 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
   const [isOnline, setIsOnline] = useState<boolean>(true);
   const [pendingSyncCount, setPendingSyncCount] = useState<number>(0);
   const [syncStatus, setSyncStatus] = useState<"IDLE" | "OFFLINE" | "SYNCING" | "SYNCED">("IDLE");
+  const lastLocalScoreMutationRef = React.useRef<number>(0);
+  const singleMatchSaveTimerRef = React.useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -621,10 +658,27 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
       setTournaments(mappedTournaments);
 
       if (mappedTournaments.length > 0) {
-        let selectedId = localStorage.getItem("sc_current_tournament_id");
+        let urlTourId: string | null = null;
+        if (typeof window !== "undefined" && window.location?.pathname) {
+          const segments = window.location.pathname.split("/").filter(Boolean);
+          for (const seg of segments) {
+            if (mappedTournaments.some((t) => t.id === seg)) {
+              urlTourId = seg;
+              break;
+            }
+          }
+        }
+
+        const activeRefId = currentTournamentIdRef.current;
+        let selectedId =
+          urlTourId ||
+          (activeRefId && mappedTournaments.some((t) => t.id === activeRefId)
+            ? activeRefId
+            : null) ||
+          localStorage.getItem("sc_current_tournament_id");
+
         if (!selectedId || !mappedTournaments.some((t) => t.id === selectedId)) {
           selectedId = mappedTournaments[0].id;
-          localStorage.setItem("sc_current_tournament_id", selectedId);
         }
         setCurrentTournamentId(selectedId);
       } else {
@@ -799,6 +853,10 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
           filter: `tournament_id=eq.${currentTournamentId}`
         },
         () => {
+          // Ignora eco de Realtime durante marcação rápida de pontos locais para não sobrescrever o placar
+          if (Date.now() - lastLocalScoreMutationRef.current < 3500) {
+            return;
+          }
           loadTeamsAndMatches(currentTournamentId);
         }
       )
@@ -828,7 +886,111 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
     };
   }, [currentTournamentId]);
 
-  // Sync state helpers
+  // Atualiza no Supabase APENAS a linha da partida alterada (com debounce de 300ms) sem recarregar o torneio inteiro
+  const saveSingleMatchScore = (updatedMatch: Match, immediate = false) => {
+    lastLocalScoreMutationRef.current = Date.now();
+    const dbId = (updatedMatch as any).uuid || (updatedMatch as any).db_id || getUuidForMatchId(updatedMatch.id);
+    if (!dbId) return;
+
+    if (singleMatchSaveTimerRef.current[dbId]) {
+      clearTimeout(singleMatchSaveTimerRef.current[dbId]);
+      delete singleMatchSaveTimerRef.current[dbId];
+    }
+
+    const executeUpdate = async () => {
+      try {
+        const cleanSets = updatedMatch.historicoSets || updatedMatch.sets_history || [];
+        const existingDetails =
+          updatedMatch.details && typeof updatedMatch.details === "object"
+            ? updatedMatch.details
+            : {};
+        const mergedDetails = {
+          ...existingDetails,
+          sets: cleanSets,
+          historicoSets: cleanSets,
+          rounds: updatedMatch.detailedScore?.rounds || [],
+        };
+        const mergedDetailedScore = {
+          sets: cleanSets,
+          historicoSets: cleanSets,
+          rounds: updatedMatch.detailedScore?.rounds || [],
+        };
+
+        const updatePayload: Record<string, any> = {
+          score_a: updatedMatch.scoreA ?? 0,
+          score_b: updatedMatch.scoreB ?? 0,
+          sets_a: updatedMatch.setsA ?? updatedMatch.setsVencidosTimeA ?? 0,
+          sets_b: updatedMatch.setsB ?? updatedMatch.setsVencidosTimeB ?? 0,
+          status: updatedMatch.status,
+          penalties_a: updatedMatch.penaltiesA ?? 0,
+          penalties_b: updatedMatch.penaltiesB ?? 0,
+          details: mergedDetails,
+          detailed_score: mergedDetailedScore,
+        };
+
+        const { error } = await supabase
+          .from("matches")
+          .update(updatePayload)
+          .eq("id", dbId);
+
+        if (error) {
+          await supabase
+            .from("matches")
+            .update({
+              score_a: updatePayload.score_a,
+              score_b: updatePayload.score_b,
+              sets_a: updatePayload.sets_a,
+              sets_b: updatePayload.sets_b,
+              status: updatePayload.status,
+            })
+            .eq("id", dbId);
+        }
+      } catch (err) {
+        console.warn("Aviso ao atualizar placar individual da partida:", err);
+      }
+    };
+
+    if (immediate) {
+      void executeUpdate();
+    } else {
+      singleMatchSaveTimerRef.current[dbId] = setTimeout(() => {
+        delete singleMatchSaveTimerRef.current[dbId];
+        void executeUpdate();
+      }, 300);
+    }
+  };
+
+  const syncMatchFields = (m: Match): Match => {
+    const sA = m.scoreA ?? m.score_a ?? 0;
+    const sB = m.scoreB ?? m.score_b ?? 0;
+    const stA = m.setsA ?? m.setsVencidosTimeA ?? m.sets_a ?? 0;
+    const stB = m.setsB ?? m.setsVencidosTimeB ?? m.sets_b ?? 0;
+    const pA = m.penaltiesA ?? (m as any).penalties_a ?? 0;
+    const pB = m.penaltiesB ?? (m as any).penalties_b ?? 0;
+    const cleanSets = m.historicoSets || m.sets_history || [];
+    return {
+      ...m,
+      scoreA: sA,
+      scoreB: sB,
+      score_a: sA,
+      score_b: sB,
+      setsA: stA,
+      setsB: stB,
+      sets_a: stA,
+      sets_b: stB,
+      setsVencidosTimeA: stA,
+      setsVencidosTimeB: stB,
+      penaltiesA: pA,
+      penaltiesB: pB,
+      penalties_a: pA,
+      penalties_b: pB,
+      detailed_score: {
+        sets: cleanSets,
+        historicoSets: cleanSets,
+        rounds: m.detailedScore?.rounds || [],
+      },
+    };
+  };
   const saveTeams = (newTeams: Team[]) => {
     setTeams(newTeams);
     localStorage.setItem("sc_teams", JSON.stringify(newTeams));
@@ -843,13 +1005,18 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
 
     try {
       const dbMatches = newMatches.map((match) => {
-        const dbId = getUuidForMatchId(match.id);
+        const dbId = (match as any).uuid || (match as any).db_id || getUuidForMatchId(match.id);
         const teamAId = match.teamA.id.startsWith("placeholder-") || match.teamA.id === "bye" ? null : match.teamA.id;
         const teamBId = match.teamB.id.startsWith("placeholder-") || match.teamB.id === "bye" ? null : match.teamB.id;
         const cleanSets = match.historicoSets || match.sets_history || [];
+        const existingDetails =
+          match.details && typeof match.details === "object" ? match.details : {};
         return {
           id: dbId,
           phase: match.phase,
+          round: match.round ?? undefined,
+          next_match_id: match.next_match_id ?? undefined,
+          group_name: (match as any).group_name ?? undefined,
           team_a_id: teamAId,
           team_b_id: teamBId,
           score_a: match.scoreA,
@@ -860,6 +1027,7 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
           winner_id: match.winnerId || null,
           tournament_id: currentTournamentId,
           details: {
+            ...existingDetails,
             sets: cleanSets,
             historicoSets: cleanSets,
             rounds: match.detailedScore?.rounds || [],
@@ -1343,7 +1511,7 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
                 "ROUND_WIN",
                 matchId
               );
-              return {
+              return syncMatchFields({
                 ...m,
                 scoreA: 0,
                 scoreB: 0,
@@ -1355,12 +1523,11 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
                 sets_history: newHistorico,
                 set_history: newHistorico,
                 detailedScore: {
-                  sets: newHistorico,
                   rounds: m.detailedScore?.rounds || [],
                 },
-              };
+              });
             }
-            return { ...m, scoreA: teamAScore, scoreB: teamBScore };
+            return syncMatchFields({ ...m, scoreA: teamAScore, scoreB: teamBScore });
           }
 
           case "VOLEI": {
@@ -1381,7 +1548,7 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
                 "ROUND_WIN",
                 matchId
               );
-              return {
+              return syncMatchFields({
                 ...m,
                 scoreA: 0,
                 scoreB: 0,
@@ -1393,12 +1560,11 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
                 sets_history: newHistorico,
                 set_history: newHistorico,
                 detailedScore: {
-                  sets: newHistorico,
                   rounds: m.detailedScore?.rounds || [],
                 },
-              };
+              });
             }
-            return { ...m, scoreA: teamAScore, scoreB: teamBScore };
+            return syncMatchFields({ ...m, scoreA: teamAScore, scoreB: teamBScore });
           }
 
           case "DOMINO":
@@ -1410,13 +1576,17 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
                 matchId
               );
             }
-            return { ...m, scoreA: teamAScore, scoreB: teamBScore };
+            return syncMatchFields({ ...m, scoreA: teamAScore, scoreB: teamBScore });
           }
         }
       }
       return m;
     });
-    saveMatches(updatedMatches);
+    setMatches(updatedMatches);
+    const targetUpdated = updatedMatches.find((m) => m.id === matchId);
+    if (targetUpdated) {
+      saveSingleMatchScore(targetUpdated);
+    }
   };
 
   // Pontuação multiesportes granular (Gols, Pênaltis, Sets, Pontos corridos)
@@ -1600,11 +1770,11 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
             matchId
           );
 
-          return {
+          return syncMatchFields({
             ...m,
             scoreA: nextScoreA,
             scoreB: nextScoreB,
-          };
+          });
         }
 
         case "DOMINO":
@@ -1614,7 +1784,12 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
       }
     });
 
-    saveMatches(updatedMatches);
+    const syncedList = updatedMatches.map((m) => (m.id === matchId ? syncMatchFields(m) : m));
+    setMatches(syncedList);
+    const targetUpdated = syncedList.find((m) => m.id === matchId);
+    if (targetUpdated) {
+      saveSingleMatchScore(targetUpdated);
+    }
   };
 
   const handleSubtractPoint = (matchId: string, teamId: string) => {
@@ -1652,18 +1827,22 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
           matchId
         );
 
-        return {
+        return syncMatchFields({
           ...m,
           scoreA: newScoreA,
           scoreB: newScoreB,
           detailedScore: {
             rounds,
           },
-        };
+        });
       }
       return m;
     });
-    saveMatches(updatedMatches);
+    setMatches(updatedMatches);
+    const targetUpdated = updatedMatches.find((m) => m.id === matchId);
+    if (targetUpdated) {
+      saveSingleMatchScore(targetUpdated);
+    }
   };
 
   // Add detailed Round Record
@@ -1676,12 +1855,12 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
             "INFO",
             matchId
           );
-          return {
+          return syncMatchFields({
             ...m,
             detailedScore: {
               rounds: [...m.detailedScore.rounds, round],
             },
-          };
+          });
         }
 
         const isTeamA = round.winnerTeamId === m.teamA.id;
@@ -1712,7 +1891,7 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
           matchId
         );
 
-        return {
+        return syncMatchFields({
           ...m,
           scoreA: newScoreA,
           scoreB: newScoreB,
@@ -1721,11 +1900,15 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
           detailedScore: {
             rounds: [...m.detailedScore.rounds, round],
           },
-        };
+        });
       }
       return m;
     });
-    saveMatches(updatedMatches);
+    setMatches(updatedMatches);
+    const targetUpdated = updatedMatches.find((m) => m.id === matchId);
+    if (targetUpdated) {
+      saveSingleMatchScore(targetUpdated);
+    }
   };
 
   // Start a Match
@@ -1741,11 +1924,15 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
     const updated = matches.map((m) => {
       if (m.id === matchId) {
         addEvent(`Mesa ${m.tableNumber}: Confronto iniciado! ${m.teamA.name} vs ${m.teamB.name}`, "INFO", matchId);
-        return { ...m, status: "LIVE" as const };
+        return syncMatchFields({ ...m, status: "LIVE" as const });
       }
       return m;
     });
-    saveMatches(updated);
+    setMatches(updated);
+    const targetUpdated = updated.find((m) => m.id === matchId);
+    if (targetUpdated) {
+      saveSingleMatchScore(targetUpdated, true);
+    }
   };
 
   // Complete Match and Propagate Winner
@@ -1870,30 +2057,42 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
       addEvent(`🏆 PARABÉNS! "${winnerTeam.name}" é a grande CAMPEÃ do torneio de ${sportLabel} SportConnect! 🏆`, "MATCH_COMPLETED");
     }
 
-    saveMatches(updatedMatches);
+    // Atualiza APENAS o estado local do React (NUNCA chama saveMatches em lote para não sobrescrever metadados nem zerar sets!)
+    setMatches(updatedMatches);
 
-    // Dispara a Server Action de forma aguardada para persistência estrita na tabela matches
+    // Dispara a Server Action de forma aguardada para persistência cirúrgica na tabela matches
     const dbMatchUuid =
       (targetMatch as any).uuid ||
       (targetMatch as any).db_id ||
       getUuidForMatchId(matchId);
 
-    try {
-      await completeMatchAction({
-        matchId: dbMatchUuid,
-        scoreA: tScoreA,
-        scoreB: tScoreB,
-        setsA: tSetsA,
-        setsB: tSetsB,
-        winnerId: finalWinnerId,
-        sportType: currentSportType,
-        setHistory: targetMatch.historicoSets || [],
-        detailedScore: targetMatch.detailedScore || { rounds: [] },
-        penaltiesA: targetMatch.penaltiesA || 0,
-        penaltiesB: targetMatch.penaltiesB || 0,
-      });
-    } catch (err) {
-      console.warn("Aviso ao rodar completeMatchAction:", err);
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData?.session?.access_token;
+
+    const finalRecordedScoreA = isSetsSport ? tSetsA : tScoreA;
+    const finalRecordedScoreB = isSetsSport ? tSetsB : tScoreB;
+
+    const res = await completeMatchAction({
+      matchId: dbMatchUuid,
+      scoreA: finalRecordedScoreA,
+      scoreB: finalRecordedScoreB,
+      setsA: tSetsA,
+      setsB: tSetsB,
+      winnerId: finalWinnerId,
+      sportType: currentSportType,
+      setHistory: targetMatch.historicoSets || [],
+      detailedScore: targetMatch.detailedScore || { rounds: [] },
+      penaltiesA: targetMatch.penaltiesA || 0,
+      penaltiesB: targetMatch.penaltiesB || 0,
+      userAuthToken: token,
+    });
+
+    if (!res.success) {
+      throw new Error(res.error || "Falha ao oficializar resultado da partida no banco de dados.");
+    }
+
+    if (currentTournamentId) {
+      await loadTeamsAndMatches(currentTournamentId);
     }
   };
 
