@@ -1325,12 +1325,12 @@ export default function FutsalRefereePanel({
         <div
           className={`p-3 rounded-xl border transition-all ${
             limitReached
-              ? "bg-red-500/10 border-red-500/40"
-              : "bg-zinc-900/60 border-zinc-800"
+              ? "bg-red-50 dark:bg-red-500/10 border-red-500/40"
+              : "bg-zinc-50 dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800"
           }`}
         >
           <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-[11px] font-black uppercase tracking-wider text-zinc-300">
+            <span className="text-[11px] font-black uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
               {label}
             </span>
             <div className="flex items-center gap-1.5">
@@ -1338,19 +1338,19 @@ export default function FutsalRefereePanel({
                 type="button"
                 disabled={isReadOnly || isCompleted || count <= 0}
                 onClick={() => handleAdjustFoul(side, periodKey, -1)}
-                className="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30 text-zinc-200 font-black text-sm flex items-center justify-center cursor-pointer"
+                className="w-7 h-7 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-30 text-zinc-800 dark:text-zinc-200 font-black text-sm flex items-center justify-center cursor-pointer"
                 title="Remover falta"
               >
                 -
               </button>
-              <span className="w-7 text-center font-mono text-sm font-black text-white">
+              <span className="w-7 text-center font-mono text-sm font-black text-zinc-900 dark:text-white">
                 {count}
               </span>
               <button
                 type="button"
                 disabled={isReadOnly || isCompleted}
                 onClick={() => handleAdjustFoul(side, periodKey, 1)}
-                className="w-7 h-7 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 disabled:opacity-30 text-amber-300 font-black text-sm flex items-center justify-center cursor-pointer"
+                className="w-7 h-7 rounded-lg bg-amber-100 dark:bg-amber-500/20 hover:bg-amber-200 dark:hover:bg-amber-500/30 border border-amber-500/40 disabled:opacity-30 text-amber-800 dark:text-amber-300 font-black text-sm flex items-center justify-center cursor-pointer"
                 title="Adicionar falta"
               >
                 +
@@ -1370,7 +1370,7 @@ export default function FutsalRefereePanel({
                       ? isFinalLimit
                         ? "bg-red-500 border-red-400 text-white shadow-sm shadow-red-500/40"
                         : "bg-amber-500 border-amber-400 text-zinc-950"
-                      : "bg-zinc-950/60 border-zinc-800 text-zinc-500"
+                      : "bg-zinc-100 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 text-zinc-500"
                   }`}
                 >
                   {n}
@@ -1385,8 +1385,8 @@ export default function FutsalRefereePanel({
           </div>
 
           {limitReached && (
-            <div className="mt-2 flex items-center gap-1.5 text-[11px] font-bold text-amber-300 bg-red-500/15 border border-red-500/30 rounded-lg px-2.5 py-1.5">
-              <AlertTriangle className="w-3.5 h-3.5 text-red-400 shrink-0" />
+            <div className="mt-2 flex items-center gap-1.5 text-[11px] font-bold text-amber-800 dark:text-amber-300 bg-red-50 dark:bg-red-500/15 border border-red-500/30 rounded-lg px-2.5 py-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 text-red-600 dark:text-red-400 shrink-0" />
               <span>Limite atingido — Próxima falta: Tiro Livre Direto (10m)</span>
             </div>
           )}
@@ -1395,9 +1395,9 @@ export default function FutsalRefereePanel({
     };
 
     return (
-      <div className="bg-[#18181c] border border-zinc-800 rounded-2xl p-4 space-y-3">
+      <div className="bg-zinc-50 dark:bg-[#18181c] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-black uppercase tracking-wider text-zinc-200 truncate">
+          <h4 className="text-xs font-black uppercase tracking-wider text-zinc-800 dark:text-zinc-200 truncate">
             Faltas • {name}
           </h4>
           <span className="text-[10px] font-bold text-zinc-500 uppercase">
@@ -1416,19 +1416,19 @@ export default function FutsalRefereePanel({
     const extraNum = side === "A" ? extraPlayerNumA : extraPlayerNumB;
 
     return (
-      <div className="bg-zinc-900/50 border border-zinc-800 rounded-xl p-3 space-y-2.5">
+      <div className="bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 rounded-xl p-3 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span
               className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${
                 side === "A"
-                  ? "bg-[#00a2ff]/20 text-[#00a2ff] border border-[#00a2ff]/30"
-                  : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                  ? "bg-sky-100 dark:bg-[#00a2ff]/20 text-brand-electric dark:text-[#00a2ff] border border-[#00a2ff]/30"
+                  : "bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30"
               }`}
             >
               Equipe {side}
             </span>
-            <span className="text-xs font-bold text-white truncate">{name}</span>
+            <span className="text-xs font-bold text-zinc-900 dark:text-white truncate">{name}</span>
           </div>
           <span className="text-[10px] font-semibold text-zinc-500">
             {roster.length} {roster.length === 1 ? "atleta" : "atletas"}
@@ -1453,8 +1453,8 @@ export default function FutsalRefereePanel({
                   key={player.id}
                   className={`flex items-center gap-2 px-2 py-1.5 rounded-lg border text-xs ${
                     disc.isExpelled
-                      ? "bg-red-500/10 border-red-500/40"
-                      : "bg-zinc-950/70 border-zinc-800"
+                      ? "bg-red-50 dark:bg-red-500/10 border-red-500/40"
+                      : "bg-white dark:bg-zinc-950/70 border-zinc-200 dark:border-zinc-800"
                   }`}
                 >
                   <input
@@ -1469,7 +1469,7 @@ export default function FutsalRefereePanel({
                         number: e.target.value.replace(/\D/g, "").slice(0, 2),
                       })
                     }
-                    className="w-11 px-1.5 py-1 rounded bg-zinc-900 border border-zinc-700 text-center font-mono text-xs font-black text-white focus:border-[#00a2ff] focus:outline-none"
+                    className="w-11 px-1.5 py-1 rounded bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-center font-mono text-xs font-black text-zinc-900 dark:text-white focus:border-[#00a2ff] focus:outline-none"
                     title="Número da camisa (0 a 99)"
                   />
 
@@ -1477,7 +1477,7 @@ export default function FutsalRefereePanel({
                     <div className="flex items-center gap-1.5">
                       <span
                         className={`font-semibold truncate ${
-                          disc.isExpelled ? "line-through text-red-300" : "text-zinc-200"
+                          disc.isExpelled ? "line-through text-red-700 dark:text-red-300" : "text-zinc-800 dark:text-zinc-200"
                         }`}
                       >
                         {player.name}
@@ -1514,7 +1514,7 @@ export default function FutsalRefereePanel({
                     className={`w-6 h-6 rounded text-[10px] font-black border transition-all cursor-pointer ${
                       player.isCaptain
                         ? "bg-amber-500 text-zinc-950 border-amber-400"
-                        : "bg-zinc-900 text-zinc-500 border-zinc-700 hover:text-zinc-200"
+                        : "bg-white dark:bg-zinc-900 text-zinc-500 border-zinc-300 dark:border-zinc-700 hover:text-zinc-900 dark:hover:text-zinc-200"
                     }`}
                     title="Marcar como Capitão (C)"
                   >
@@ -1530,7 +1530,7 @@ export default function FutsalRefereePanel({
                     className={`w-6 h-6 rounded text-[10px] font-black border transition-all cursor-pointer ${
                       player.isGoalkeeper
                         ? "bg-emerald-500 text-zinc-950 border-emerald-400"
-                        : "bg-zinc-900 text-zinc-500 border-zinc-700 hover:text-zinc-200"
+                        : "bg-white dark:bg-zinc-900 text-zinc-500 border-zinc-300 dark:border-zinc-700 hover:text-zinc-900 dark:hover:text-zinc-200"
                     }`}
                     title="Marcar como Goleiro (G)"
                   >
@@ -1541,7 +1541,7 @@ export default function FutsalRefereePanel({
                     <button
                       type="button"
                       onClick={() => handleRemoveExtraPlayer(side, player.id)}
-                      className="p-1 text-zinc-500 hover:text-red-400 cursor-pointer"
+                      className="p-1 text-zinc-500 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                       title="Remover atleta avulso"
                     >
                       <X className="w-3.5 h-3.5" />
@@ -1555,7 +1555,7 @@ export default function FutsalRefereePanel({
 
         {/* Adicionar atleta avulso no dia do jogo */}
         {!isReadOnly && (
-          <div className="flex items-center gap-1.5 pt-1 border-t border-zinc-800/80">
+          <div className="flex items-center gap-1.5 pt-1 border-t border-zinc-200/80 dark:border-zinc-800/80">
             <input
               type="text"
               inputMode="numeric"
@@ -1567,7 +1567,7 @@ export default function FutsalRefereePanel({
                   ? setExtraPlayerNumA(e.target.value.replace(/\D/g, "").slice(0, 2))
                   : setExtraPlayerNumB(e.target.value.replace(/\D/g, "").slice(0, 2))
               }
-              className="w-11 px-1.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-center font-mono text-xs text-white focus:border-[#00a2ff] focus:outline-none"
+              className="w-11 px-1.5 py-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-center font-mono text-xs text-zinc-900 dark:text-white focus:border-[#00a2ff] focus:outline-none"
             />
             <input
               type="text"
@@ -1584,13 +1584,13 @@ export default function FutsalRefereePanel({
                   handleAddExtraPlayer(side);
                 }
               }}
-              className="flex-1 px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:border-[#00a2ff] focus:outline-none"
+              className="flex-1 px-2.5 py-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-white placeholder-zinc-500 focus:border-[#00a2ff] focus:outline-none"
             />
             <button
               type="button"
               onClick={() => handleAddExtraPlayer(side)}
               disabled={!extraName.trim()}
-              className="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 text-zinc-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-40 text-zinc-800 dark:text-zinc-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
             >
               <UserPlus className="w-3.5 h-3.5" />
               Add
@@ -1605,11 +1605,11 @@ export default function FutsalRefereePanel({
     <>
       <div className="print:hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Coluna Esquerda: Lista de Confrontos do Torneio */}
-        <aside className="lg:col-span-4 xl:col-span-3 bg-[#151519] border border-zinc-800 rounded-2xl p-4 flex flex-col max-h-[820px]">
-          <div className="flex items-center justify-between pb-3 mb-3 border-b border-zinc-800">
+        <aside className="lg:col-span-4 xl:col-span-3 bg-white dark:bg-[#151519] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 flex flex-col max-h-[820px]">
+          <div className="flex items-center justify-between pb-3 mb-3 border-b border-zinc-200 dark:border-zinc-800">
             <div>
-              <h3 className="text-xs font-black uppercase tracking-wider text-white flex items-center gap-1.5">
-                <Activity className="w-4 h-4 text-emerald-400" />
+              <h3 className="text-xs font-black uppercase tracking-wider text-zinc-900 dark:text-white flex items-center gap-1.5">
+                <Activity className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                 Confrontos do Torneio
               </h3>
               <p className="text-[11px] text-zinc-500 mt-0.5">
@@ -1622,7 +1622,7 @@ export default function FutsalRefereePanel({
           {scopedMatches.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center py-12 px-4">
               <Shield className="w-8 h-8 text-zinc-700 mb-2" />
-              <p className="text-xs font-bold text-zinc-400">
+              <p className="text-xs font-bold text-zinc-600 dark:text-zinc-400">
                 Nenhuma partida gerada ainda
               </p>
               <p className="text-[11px] text-zinc-600 mt-1">
@@ -1651,24 +1651,24 @@ export default function FutsalRefereePanel({
                     onClick={() => void handleSelectMatch(m.id)}
                     className={`w-full text-left p-3 rounded-xl border transition-all cursor-pointer ${
                       isSel
-                        ? "bg-emerald-500/10 border-emerald-500/50 shadow-sm"
-                        : "bg-zinc-900/50 border-zinc-800/90 hover:border-zinc-700"
+                        ? "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-500/50 shadow-sm"
+                        : "bg-zinc-50 dark:bg-zinc-900/50 border-zinc-200/90 dark:border-zinc-800/90 hover:border-zinc-300 dark:hover:border-zinc-700"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 truncate">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 truncate">
                         {phaseTag}
                       </span>
                       {isLive ? (
-                        <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-black uppercase">
+                        <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[9px] font-black uppercase">
                           AO VIVO
                         </span>
                       ) : isDone ? (
-                        <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-black uppercase">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-[9px] font-black uppercase">
                           FIM
                         </span>
                       ) : (
-                        <span className="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 text-[9px] font-bold uppercase">
+                        <span className="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 text-[9px] font-bold uppercase">
                           AGUARD.
                         </span>
                       )}
@@ -1676,12 +1676,12 @@ export default function FutsalRefereePanel({
 
                     <div className="space-y-1 text-xs">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-zinc-200 truncate">{mTeamA}</span>
-                        <span className="font-mono font-black text-white">{mScoreA}</span>
+                        <span className="font-bold text-zinc-800 dark:text-zinc-200 truncate">{mTeamA}</span>
+                        <span className="font-mono font-black text-zinc-900 dark:text-white">{mScoreA}</span>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-zinc-200 truncate">{mTeamB}</span>
-                        <span className="font-mono font-black text-white">{mScoreB}</span>
+                        <span className="font-bold text-zinc-800 dark:text-zinc-200 truncate">{mTeamB}</span>
+                        <span className="font-mono font-black text-zinc-900 dark:text-white">{mScoreB}</span>
                       </div>
                     </div>
                   </button>
@@ -1694,9 +1694,9 @@ export default function FutsalRefereePanel({
         {/* Coluna Direita: Súmula Digital Completa de Futsal */}
         <section className="lg:col-span-8 xl:col-span-9 space-y-4">
           {!selectedMatch ? (
-            <div className="bg-[#151519] border border-zinc-800 rounded-2xl p-12 text-center">
+            <div className="bg-white dark:bg-[#151519] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-12 text-center">
               <Trophy className="w-10 h-10 text-zinc-700 mx-auto mb-3" />
-              <h3 className="text-sm font-black text-zinc-300 uppercase">
+              <h3 className="text-sm font-black text-zinc-700 dark:text-zinc-300 uppercase">
                 Selecione uma partida de Futsal
               </h3>
               <p className="text-xs text-zinc-500 mt-1">
@@ -1706,27 +1706,27 @@ export default function FutsalRefereePanel({
           ) : (
             <>
               {/* Cabeçalho + Badge de Regras Dinâmicas + Ações */}
-              <div className="bg-[#151519] border border-zinc-800 rounded-2xl p-4 space-y-3">
+              <div className="bg-white dark:bg-[#151519] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-black uppercase tracking-wider">
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-[10px] font-black uppercase tracking-wider">
                         ⚽ Súmula Digital • Futsal
                       </span>
-                      <span className="text-xs font-bold text-zinc-400">
+                      <span className="text-xs font-bold text-zinc-600 dark:text-zinc-400">
                         {selectedMatch.group_name
                           ? `Fase de Grupos • ${selectedMatch.group_name}`
                           : formatPhaseName(selectedMatch.phase || "Eliminatória")}
                       </span>
                       {/* Indicador discreto de sincronização */}
                       {syncStatus === "SAVING" && (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-300">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
                           <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
                           Salvando...
                         </span>
                       )}
                       {syncStatus === "SYNCED" && (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Sincronizado
                         </span>
@@ -1735,7 +1735,7 @@ export default function FutsalRefereePanel({
                         <button
                           type="button"
                           onClick={() => lastFailedMatch && void persistSingleMatch(lastFailedMatch)}
-                          className="inline-flex items-center gap-1.5 text-[11px] font-bold text-red-400 hover:text-red-300 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 text-[11px] font-bold text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 cursor-pointer"
                         >
                           <CloudOff className="w-3.5 h-3.5" />
                           Erro ao salvar • Tentar novamente
@@ -1748,7 +1748,7 @@ export default function FutsalRefereePanel({
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-100 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                     >
                       <Printer className="w-3.5 h-3.5" />
                       Baixar / Imprimir Súmula
@@ -1758,7 +1758,7 @@ export default function FutsalRefereePanel({
                         type="button"
                         disabled={isResetting}
                         onClick={() => void handleResetCurrentMatch()}
-                        className="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-red-500/15 border border-zinc-800 hover:border-red-500/40 text-zinc-400 hover:text-red-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-900 hover:bg-red-50 dark:hover:bg-red-500/15 border border-zinc-200 dark:border-zinc-800 hover:border-red-500/40 text-zinc-600 dark:text-zinc-400 hover:text-red-700 dark:hover:text-red-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         Zerar
@@ -1768,9 +1768,9 @@ export default function FutsalRefereePanel({
                 </div>
 
                 {/* Resumo dinâmico das regras configuradas no torneio */}
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-zinc-900/70 border border-zinc-800/90 text-[11px] text-zinc-300 flex-wrap">
-                  <Shield className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span className="font-bold text-emerald-300 uppercase tracking-wider text-[10px]">
+                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/90 dark:border-zinc-800/90 text-[11px] text-zinc-700 dark:text-zinc-300 flex-wrap">
+                  <Shield className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                  <span className="font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider text-[10px]">
                     Regras Ativas:
                   </span>
                   <span className="font-medium">{rules.summaryText}</span>
@@ -1784,25 +1784,25 @@ export default function FutsalRefereePanel({
                   onClick={() => setShowRostersPanel((v) => !v)}
                   className={`flex items-center justify-between px-4 py-3 rounded-xl border text-left transition-all cursor-pointer ${
                     showRostersPanel
-                      ? "bg-[#00a2ff]/10 border-[#00a2ff]/40 text-white"
-                      : "bg-[#151519] border-zinc-800 text-zinc-200 hover:border-zinc-700"
+                      ? "bg-sky-50 border-[#00a2ff]/40 text-sky-950 dark:bg-[#00a2ff]/10 dark:text-white"
+                      : "bg-white dark:bg-[#151519] border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 hover:border-zinc-300 dark:hover:border-zinc-700"
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
-                    <Users className="w-4 h-4 text-[#00a2ff]" />
+                    <Users className="w-4 h-4 text-brand-electric dark:text-[#00a2ff]" />
                     <div>
                       <div className="text-xs font-black uppercase">
                         Elenco e Nº das Camisas
                       </div>
-                      <div className="text-[11px] text-zinc-400">
+                      <div className="text-[11px] text-zinc-600 dark:text-zinc-400">
                         {futsalData.rosters.A.length} x {futsalData.rosters.B.length} atletas • Cap. / Gol.
                       </div>
                     </div>
                   </div>
                   {showRostersPanel ? (
-                    <ChevronUp className="w-4 h-4 text-zinc-400" />
+                    <ChevronUp className="w-4 h-4 text-zinc-600 dark:text-zinc-400" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-zinc-400" />
+                    <ChevronDown className="w-4 h-4 text-zinc-600 dark:text-zinc-400" />
                   )}
                 </button>
 
@@ -1811,42 +1811,42 @@ export default function FutsalRefereePanel({
                   onClick={() => setShowOfficialsPanel((v) => !v)}
                   className={`flex items-center justify-between px-4 py-3 rounded-xl border text-left transition-all cursor-pointer ${
                     showOfficialsPanel
-                      ? "bg-emerald-500/10 border-emerald-500/40 text-white"
-                      : "bg-[#151519] border-zinc-800 text-zinc-200 hover:border-zinc-700"
+                      ? "bg-emerald-50 border-emerald-500/40 text-emerald-950 dark:bg-emerald-500/10 dark:text-white"
+                      : "bg-white dark:bg-[#151519] border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 hover:border-zinc-300 dark:hover:border-zinc-700"
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
-                    <FileText className="w-4 h-4 text-emerald-400" />
+                    <FileText className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                     <div>
                       <div className="text-xs font-black uppercase">
                         Dados Oficiais / Arbitragem
                       </div>
-                      <div className="text-[11px] text-zinc-400">
+                      <div className="text-[11px] text-zinc-600 dark:text-zinc-400">
                         Saída de bola, árbitros, mesário, técnicos e quadra
                       </div>
                     </div>
                   </div>
                   {showOfficialsPanel ? (
-                    <ChevronUp className="w-4 h-4 text-zinc-400" />
+                    <ChevronUp className="w-4 h-4 text-zinc-600 dark:text-zinc-400" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-zinc-400" />
+                    <ChevronDown className="w-4 h-4 text-zinc-600 dark:text-zinc-400" />
                   )}
                 </button>
               </div>
 
               {/* Painel Retrátil: Elencos e Numeração */}
               {showRostersPanel && (
-                <div className="bg-[#151519] border border-zinc-800 rounded-2xl p-4 space-y-3">
+                <div className="bg-white dark:bg-[#151519] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <p className="text-xs text-zinc-400">
-                      Defina os números das camisas (0–99), Capitão (<strong className="text-amber-300">C</strong>) e Goleiro (<strong className="text-emerald-300">G</strong>). Reflete instantaneamente nos seletores de gols, cartões e impressão.
+                    <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                      Defina os números das camisas (0–99), Capitão (<strong className="text-amber-800 dark:text-amber-300">C</strong>) e Goleiro (<strong className="text-emerald-800 dark:text-emerald-300">G</strong>). Reflete instantaneamente nos seletores de gols, cartões e impressão.
                     </p>
                     {!isReadOnly && (
                       <button
                         type="button"
                         onClick={() => void handleReloadEnrolledRosters()}
                         disabled={loadingRosterForMatch === selectedMatch.id}
-                        className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer"
                       >
                         <RefreshCw
                           className={`w-3 h-3 ${
@@ -1867,17 +1867,17 @@ export default function FutsalRefereePanel({
 
               {/* Painel Retrátil: Dados Oficiais / Arbitragem */}
               {showOfficialsPanel && (
-                <div className="bg-[#151519] border border-zinc-800 rounded-2xl p-4 space-y-3">
+                <div className="bg-white dark:bg-[#151519] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">
+                      <label className="block text-[10px] font-bold uppercase text-zinc-600 dark:text-zinc-400 mb-1">
                         Saída de Bola
                       </label>
                       <select
                         disabled={isReadOnly}
                         value={futsalData.officials.kickoffTeam || ""}
                         onChange={(e) => handleUpdateOfficial("kickoffTeam", e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-white focus:border-emerald-500 focus:outline-none"
+                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:border-emerald-500 focus:outline-none"
                       >
                         <option value="">Não definido</option>
                         <option value="A">Equipe A — {teamAName}</option>
@@ -1886,7 +1886,7 @@ export default function FutsalRefereePanel({
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">
+                      <label className="block text-[10px] font-bold uppercase text-zinc-600 dark:text-zinc-400 mb-1">
                         Árbitro Principal
                       </label>
                       <input
@@ -1895,12 +1895,12 @@ export default function FutsalRefereePanel({
                         value={futsalData.officials.referee1 || ""}
                         onChange={(e) => handleUpdateOfficial("referee1", e.target.value)}
                         placeholder="Nome do 1º árbitro"
-                        className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-white focus:border-emerald-500 focus:outline-none"
+                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:border-emerald-500 focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">
+                      <label className="block text-[10px] font-bold uppercase text-zinc-600 dark:text-zinc-400 mb-1">
                         2º Árbitro
                       </label>
                       <input
@@ -1909,12 +1909,12 @@ export default function FutsalRefereePanel({
                         value={futsalData.officials.referee2 || ""}
                         onChange={(e) => handleUpdateOfficial("referee2", e.target.value)}
                         placeholder="Nome do 2º árbitro"
-                        className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-white focus:border-emerald-500 focus:outline-none"
+                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:border-emerald-500 focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">
+                      <label className="block text-[10px] font-bold uppercase text-zinc-600 dark:text-zinc-400 mb-1">
                         Anotador / Mesário
                       </label>
                       <input
@@ -1923,12 +1923,12 @@ export default function FutsalRefereePanel({
                         value={futsalData.officials.scorekeeper || ""}
                         onChange={(e) => handleUpdateOfficial("scorekeeper", e.target.value)}
                         placeholder="Nome do mesário"
-                        className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-white focus:border-emerald-500 focus:outline-none"
+                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:border-emerald-500 focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">
+                      <label className="block text-[10px] font-bold uppercase text-zinc-600 dark:text-zinc-400 mb-1">
                         Técnico — {teamAName}
                       </label>
                       <input
@@ -1937,12 +1937,12 @@ export default function FutsalRefereePanel({
                         value={futsalData.officials.coachA || ""}
                         onChange={(e) => handleUpdateOfficial("coachA", e.target.value)}
                         placeholder="Nome do técnico A"
-                        className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-white focus:border-emerald-500 focus:outline-none"
+                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:border-emerald-500 focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">
+                      <label className="block text-[10px] font-bold uppercase text-zinc-600 dark:text-zinc-400 mb-1">
                         Técnico — {teamBName}
                       </label>
                       <input
@@ -1951,12 +1951,12 @@ export default function FutsalRefereePanel({
                         value={futsalData.officials.coachB || ""}
                         onChange={(e) => handleUpdateOfficial("coachB", e.target.value)}
                         placeholder="Nome do técnico B"
-                        className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-white focus:border-emerald-500 focus:outline-none"
+                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:border-emerald-500 focus:outline-none"
                       />
                     </div>
 
                     <div className="sm:col-span-2 lg:col-span-3">
-                      <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">
+                      <label className="block text-[10px] font-bold uppercase text-zinc-600 dark:text-zinc-400 mb-1">
                         Ginásio / Quadra e Observações
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1966,7 +1966,7 @@ export default function FutsalRefereePanel({
                           value={futsalData.officials.venue || ""}
                           onChange={(e) => handleUpdateOfficial("venue", e.target.value)}
                           placeholder="Ginásio / Quadra"
-                          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-white focus:border-emerald-500 focus:outline-none"
+                          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:border-emerald-500 focus:outline-none"
                         />
                         <input
                           type="text"
@@ -1974,7 +1974,7 @@ export default function FutsalRefereePanel({
                           value={futsalData.officials.notes || ""}
                           onChange={(e) => handleUpdateOfficial("notes", e.target.value)}
                           placeholder="Observações / ocorrências para a súmula..."
-                          className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-white focus:border-emerald-500 focus:outline-none"
+                          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white focus:border-emerald-500 focus:outline-none"
                         />
                       </div>
                     </div>
@@ -1983,7 +1983,7 @@ export default function FutsalRefereePanel({
               )}
 
               {/* Placar Principal + Controle de Período */}
-              <div className="bg-[#151519] border border-zinc-800 rounded-2xl p-5 space-y-5">
+              <div className="bg-white dark:bg-[#151519] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-5">
                 {/* Seletor de Período Ativo */}
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -1998,7 +1998,7 @@ export default function FutsalRefereePanel({
                           className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
                             active
                               ? "bg-emerald-500 text-zinc-950 shadow-sm shadow-emerald-500/30"
-                              : "bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white"
+                              : "bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800 hover:text-zinc-900 dark:hover:text-white"
                           }`}
                         >
                           {formatFutsalPeriodLabel(period)}
@@ -2011,14 +2011,14 @@ export default function FutsalRefereePanel({
                     <button
                       type="button"
                       onClick={handleStartCurrentMatch}
-                      className="px-4 py-1.5 rounded-xl bg-[#00a2ff] hover:bg-[#008ee0] text-white text-xs font-black uppercase flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-1.5 rounded-xl bg-brand-electric hover:bg-brand-electric-hover dark:bg-[#00a2ff] dark:hover:bg-[#008ee0] text-white text-xs font-black uppercase flex items-center gap-1.5 cursor-pointer"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" />
                       Iniciar Partida
                     </button>
                   )}
                   {isCompleted && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-black uppercase">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-xs font-black uppercase">
                       <Lock className="w-3.5 h-3.5" />
                       Partida Oficializada
                     </span>
@@ -2037,24 +2037,24 @@ export default function FutsalRefereePanel({
                         key={side}
                         className={`rounded-2xl border p-4 flex flex-col justify-between gap-4 ${
                           isAccentA
-                            ? "bg-gradient-to-b from-[#00a2ff]/10 to-zinc-900/60 border-[#00a2ff]/30"
-                            : "bg-gradient-to-b from-amber-500/10 to-zinc-900/60 border-amber-500/30"
+                            ? "bg-gradient-to-b from-[#00a2ff]/10 to-zinc-50 dark:to-zinc-900/60 border-[#00a2ff]/30"
+                            : "bg-gradient-to-b from-amber-500/10 to-zinc-50 dark:to-zinc-900/60 border-amber-500/30"
                         }`}
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <span
                               className={`text-[10px] font-black uppercase tracking-wider ${
-                                isAccentA ? "text-[#00a2ff]" : "text-amber-400"
+                                isAccentA ? "text-brand-electric dark:text-[#00a2ff]" : "text-amber-700 dark:text-amber-400"
                               }`}
                             >
                               Equipe {side}
                             </span>
-                            <h3 className="text-base sm:text-lg font-black text-white truncate">
+                            <h3 className="text-base sm:text-lg font-black text-zinc-900 dark:text-white truncate">
                               {name}
                             </h3>
                           </div>
-                          <div className="text-4xl sm:text-5xl font-black font-mono text-white leading-none px-3 py-1.5 rounded-xl bg-zinc-950/80 border border-zinc-800">
+                          <div className="text-4xl sm:text-5xl font-black font-mono text-zinc-900 dark:text-white leading-none px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800">
                             {score}
                           </div>
                         </div>
@@ -2079,7 +2079,7 @@ export default function FutsalRefereePanel({
                                 setModalMinute("");
                                 setQuickModal({ type: "YELLOW_CARD", team: side });
                               }}
-                              className="py-2.5 px-2 rounded-xl bg-yellow-400/15 hover:bg-yellow-400/25 border border-yellow-400/40 text-yellow-300 font-black text-xs uppercase flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+                              className="py-2.5 px-2 rounded-xl bg-yellow-100 dark:bg-yellow-400/15 hover:bg-yellow-200 dark:hover:bg-yellow-400/25 border border-yellow-400/40 text-yellow-800 dark:text-yellow-300 font-black text-xs uppercase flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
                             >
                               <span className="w-2.5 h-3.5 rounded-[2px] bg-yellow-400 inline-block" />
                               Amarelo
@@ -2091,7 +2091,7 @@ export default function FutsalRefereePanel({
                                 setModalMinute("");
                                 setQuickModal({ type: "RED_CARD", team: side });
                               }}
-                              className="py-2.5 px-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 font-black text-xs uppercase flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+                              className="py-2.5 px-2 rounded-xl bg-red-50 dark:bg-red-500/15 hover:bg-red-100 dark:hover:bg-red-500/25 border border-red-500/40 text-red-700 dark:text-red-300 font-black text-xs uppercase flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
                             >
                               <span className="w-2.5 h-3.5 rounded-[2px] bg-red-500 inline-block" />
                               Vermelho
@@ -2105,13 +2105,13 @@ export default function FutsalRefereePanel({
 
                 {/* Disputa de Pênaltis (Mata-Mata empatado) */}
                 {showPenaltiesBox && (
-                  <div className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-4">
+                  <div className="rounded-2xl border border-amber-500/40 bg-amber-50 dark:bg-amber-500/5 p-4">
                     <div className="flex items-center justify-between mb-3">
-                      <span className="text-xs font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                      <span className="text-xs font-black uppercase tracking-wider text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
                         <Award className="w-4 h-4" />
                         Disputa de Pênaltis (Desempate Mata-Mata)
                       </span>
-                      <span className="text-[11px] font-mono font-bold text-amber-200">
+                      <span className="text-[11px] font-mono font-bold text-amber-800 dark:text-amber-200">
                         {penaltiesA} x {penaltiesB}
                       </span>
                     </div>
@@ -2122,9 +2122,9 @@ export default function FutsalRefereePanel({
                         return (
                           <div
                             key={`pen-${side}`}
-                            className="flex items-center justify-between bg-zinc-950/70 border border-zinc-800 rounded-xl px-3 py-2"
+                            className="flex items-center justify-between bg-white dark:bg-zinc-950/70 border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2"
                           >
-                            <span className="text-xs font-bold text-zinc-200 truncate pr-2">
+                            <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 truncate pr-2">
                               {name}
                             </span>
                             <div className="flex items-center gap-2">
@@ -2132,11 +2132,11 @@ export default function FutsalRefereePanel({
                                 type="button"
                                 disabled={isReadOnly || isCompleted || val <= 0}
                                 onClick={() => handleAdjustPenalties(side, -1)}
-                                className="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30 text-white font-black cursor-pointer"
+                                className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-30 text-zinc-900 dark:text-white font-black cursor-pointer"
                               >
                                 -
                               </button>
-                              <span className="w-8 text-center font-mono text-lg font-black text-amber-300">
+                              <span className="w-8 text-center font-mono text-lg font-black text-amber-800 dark:text-amber-300">
                                 {val}
                               </span>
                               <button
@@ -2164,10 +2164,10 @@ export default function FutsalRefereePanel({
 
               {/* Pedidos de Tempo (Timeouts) por Período */}
               {rules.timeoutsPerPeriod > 0 && (
-                <div className="bg-[#18181c] border border-zinc-800 rounded-2xl p-4 space-y-3">
+                <div className="bg-zinc-50 dark:bg-[#18181c] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-black uppercase tracking-wider text-zinc-200 flex items-center gap-1.5">
-                      <Timer className="w-4 h-4 text-[#00a2ff]" />
+                    <h4 className="text-xs font-black uppercase tracking-wider text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
+                      <Timer className="w-4 h-4 text-brand-electric dark:text-[#00a2ff]" />
                       Pedidos de Tempo ({rules.timeoutsPerPeriod} por período)
                     </h4>
                   </div>
@@ -2179,9 +2179,9 @@ export default function FutsalRefereePanel({
                       return (
                         <div
                           key={`to-${side}`}
-                          className="bg-zinc-900/60 border border-zinc-800 rounded-xl p-3 space-y-2"
+                          className="bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-xl p-3 space-y-2"
                         >
-                          <div className="text-xs font-bold text-zinc-200 truncate">
+                          <div className="text-xs font-bold text-zinc-800 dark:text-zinc-200 truncate">
                             {name}
                           </div>
                           <div className="grid grid-cols-2 gap-2">
@@ -2197,8 +2197,8 @@ export default function FutsalRefereePanel({
                                   key={`${side}-${key}`}
                                   className={`p-2 rounded-lg border space-y-1.5 ${
                                     entry.used
-                                      ? "bg-[#00a2ff]/10 border-[#00a2ff]/40"
-                                      : "bg-zinc-950/60 border-zinc-800"
+                                      ? "bg-sky-50 dark:bg-[#00a2ff]/10 border-[#00a2ff]/40"
+                                      : "bg-zinc-100 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800"
                                   }`}
                                 >
                                   <button
@@ -2207,12 +2207,12 @@ export default function FutsalRefereePanel({
                                     onClick={() => handleToggleTimeout(side, key)}
                                     className="w-full flex items-center justify-between text-[11px] font-bold cursor-pointer disabled:cursor-default"
                                   >
-                                    <span className="text-zinc-300">{label}</span>
+                                    <span className="text-zinc-700 dark:text-zinc-300">{label}</span>
                                     <span
                                       className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
                                         entry.used
-                                          ? "bg-[#00a2ff] text-white"
-                                          : "bg-zinc-800 text-zinc-400"
+                                          ? "bg-brand-electric dark:bg-[#00a2ff] text-white"
+                                          : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
                                       }`}
                                     >
                                       {entry.used ? "USADO" : "LIVRE"}
@@ -2227,7 +2227,7 @@ export default function FutsalRefereePanel({
                                       onChange={(e) =>
                                         handleTimeoutMinuteChange(side, key, e.target.value)
                                       }
-                                      className="w-full px-2 py-1 rounded bg-zinc-900 border border-zinc-700 text-[11px] font-mono text-white placeholder-zinc-500 focus:outline-none focus:border-[#00a2ff]"
+                                      className="w-full px-2 py-1 rounded bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-[11px] font-mono text-zinc-900 dark:text-white placeholder-zinc-500 focus:outline-none focus:border-[#00a2ff]"
                                     />
                                   )}
                                 </div>
@@ -2242,10 +2242,10 @@ export default function FutsalRefereePanel({
               )}
 
               {/* Linha do Tempo / Eventos da Partida */}
-              <div className="bg-[#18181c] border border-zinc-800 rounded-2xl p-4 space-y-3">
+              <div className="bg-zinc-50 dark:bg-[#18181c] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-zinc-200 flex items-center gap-1.5">
-                    <Clock className="w-4 h-4 text-emerald-400" />
+                  <h4 className="text-xs font-black uppercase tracking-wider text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
+                    <Clock className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                     Linha do Tempo da Partida
                   </h4>
                   <span className="text-[11px] font-bold text-zinc-500">
@@ -2255,7 +2255,7 @@ export default function FutsalRefereePanel({
                 </div>
 
                 {futsalData.events.length === 0 ? (
-                  <div className="text-center py-6 px-4 rounded-xl bg-zinc-900/40 border border-dashed border-zinc-800 text-xs text-zinc-500">
+                  <div className="text-center py-6 px-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/40 border border-dashed border-zinc-200 dark:border-zinc-800 text-xs text-zinc-500">
                     Nenhum gol, cartão ou pedido de tempo registrado ainda.
                   </div>
                 ) : (
@@ -2264,21 +2264,21 @@ export default function FutsalRefereePanel({
                       const sideTeamName = evt.team === "A" ? teamAName : teamBName;
                       const badge =
                         evt.type === "GOAL"
-                          ? { label: "GOL", cls: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40" }
+                          ? { label: "GOL", cls: "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-500/40" }
                           : evt.type === "OWN_GOAL"
-                          ? { label: "GOL CONTRA", cls: "bg-emerald-500/15 text-emerald-200 border-emerald-500/30" }
+                          ? { label: "GOL CONTRA", cls: "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/30" }
                           : evt.type === "YELLOW_CARD"
-                          ? { label: "AMARELO", cls: "bg-yellow-400/20 text-yellow-300 border-yellow-400/40" }
+                          ? { label: "AMARELO", cls: "bg-yellow-100 dark:bg-yellow-400/20 text-yellow-800 dark:text-yellow-300 border-yellow-400/40" }
                           : evt.type === "SECOND_YELLOW_RED"
-                          ? { label: "2º AMA → VERM", cls: "bg-red-500/25 text-red-200 border-red-500/50" }
+                          ? { label: "2º AMA → VERM", cls: "bg-red-100 dark:bg-red-500/25 text-red-800 dark:text-red-200 border-red-500/50" }
                           : evt.type === "RED_CARD"
-                          ? { label: "VERMELHO", cls: "bg-red-500/20 text-red-300 border-red-500/40" }
-                          : { label: "TEMPO", cls: "bg-[#00a2ff]/20 text-[#00a2ff] border-[#00a2ff]/40" };
+                          ? { label: "VERMELHO", cls: "bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 border-red-500/40" }
+                          : { label: "TEMPO", cls: "bg-sky-100 dark:bg-[#00a2ff]/20 text-sky-900 dark:text-[#00a2ff] border-[#00a2ff]/40" };
 
                       return (
                         <div
                           key={evt.id}
-                          className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-900/70 border border-zinc-800 text-xs"
+                          className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 text-xs"
                         >
                           <div className="flex items-center gap-2 min-w-0 flex-wrap">
                             <span
@@ -2286,11 +2286,11 @@ export default function FutsalRefereePanel({
                             >
                               {badge.label}
                             </span>
-                            <span className="font-mono text-[11px] font-bold text-zinc-400">
+                            <span className="font-mono text-[11px] font-bold text-zinc-600 dark:text-zinc-400">
                               {formatFutsalPeriodShort(evt.period)}
                               {evt.minute ? ` ${evt.minute}'` : ""}
                             </span>
-                            <span className="font-bold text-white truncate">
+                            <span className="font-bold text-zinc-900 dark:text-white truncate">
                               {evt.type === "TIMEOUT"
                                 ? `Pedido de tempo • ${sideTeamName}`
                                 : `${evt.playerNumber ? `#${evt.playerNumber} ` : ""}${
@@ -2298,7 +2298,7 @@ export default function FutsalRefereePanel({
                                   }`}
                             </span>
                             {evt.type !== "TIMEOUT" && (
-                              <span className="text-[11px] text-zinc-400 truncate">
+                              <span className="text-[11px] text-zinc-600 dark:text-zinc-400 truncate">
                                 ({sideTeamName})
                               </span>
                             )}
@@ -2308,7 +2308,7 @@ export default function FutsalRefereePanel({
                             <button
                               type="button"
                               onClick={() => handleDeleteEvent(evt.id)}
-                              className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 cursor-pointer shrink-0"
+                              className="p-1.5 rounded-lg text-zinc-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 cursor-pointer shrink-0"
                               title="Remover evento (recalcula placar se for gol)"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -2323,9 +2323,9 @@ export default function FutsalRefereePanel({
 
               {/* Botão Oficializar / Encerrar Partida */}
               {!isReadOnly && !isCompleted && (
-                <div className="bg-[#151519] border border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-                  <div className="text-xs text-zinc-400">
-                    <span className="font-bold text-zinc-200 block">
+                <div className="bg-white dark:bg-[#151519] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <div className="text-xs text-zinc-600 dark:text-zinc-400">
+                    <span className="font-bold text-zinc-800 dark:text-zinc-200 block">
                       Encerramento Oficial da Súmula
                     </span>
                     Salva o placar ({scoreA} x {scoreB}
@@ -2359,19 +2359,19 @@ export default function FutsalRefereePanel({
           onClick={() => setQuickModal(null)}
         >
           <div
-            className="w-full max-w-md bg-[#16161b] border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden"
+            className="w-full max-w-md bg-white dark:bg-[#16161b] border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-black uppercase text-white">
+                <h3 className="text-sm font-black uppercase text-zinc-900 dark:text-white">
                   {quickModal.type === "GOAL"
                     ? "⚽ Registrar Gol"
                     : quickModal.type === "YELLOW_CARD"
                     ? "🟨 Cartão Amarelo"
                     : "🟥 Cartão Vermelho"}
                 </h3>
-                <p className="text-xs text-zinc-400 mt-0.5">
+                <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
                   {quickModal.team === "A" ? teamAName : teamBName} •{" "}
                   {formatFutsalPeriodLabel(futsalData.currentPeriod)}
                 </p>
@@ -2379,7 +2379,7 @@ export default function FutsalRefereePanel({
               <button
                 type="button"
                 onClick={() => setQuickModal(null)}
-                className="w-8 h-8 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2388,7 +2388,7 @@ export default function FutsalRefereePanel({
             <div className="p-5 space-y-4">
               {/* Minuto opcional */}
               <div className="flex items-center gap-3">
-                <label className="text-xs font-bold text-zinc-400 shrink-0">
+                <label className="text-xs font-bold text-zinc-600 dark:text-zinc-400 shrink-0">
                   Minuto (opcional):
                 </label>
                 <input
@@ -2397,7 +2397,7 @@ export default function FutsalRefereePanel({
                   placeholder="Ex: 14"
                   value={modalMinute}
                   onChange={(e) => setModalMinute(e.target.value.slice(0, 5))}
-                  className="w-24 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"
+                  className="w-24 px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 font-mono text-xs text-zinc-900 dark:text-white focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
@@ -2413,7 +2413,7 @@ export default function FutsalRefereePanel({
                         minute: modalMinute,
                       })
                     }
-                    className="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs font-bold text-center cursor-pointer"
+                    className="px-3 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-100 text-xs font-bold text-center cursor-pointer"
                   >
                     Gol sem autor especificado
                   </button>
@@ -2426,7 +2426,7 @@ export default function FutsalRefereePanel({
                         minute: modalMinute,
                       })
                     }
-                    className="px-3 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold text-center cursor-pointer"
+                    className="px-3 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/15 hover:bg-amber-100 dark:hover:bg-amber-500/25 border border-amber-500/40 text-amber-800 dark:text-amber-300 text-xs font-bold text-center cursor-pointer"
                   >
                     Gol Contra (adversário)
                   </button>
@@ -2435,7 +2435,7 @@ export default function FutsalRefereePanel({
 
               {/* Lista de Atletas da Equipe */}
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] font-bold uppercase text-zinc-400">
+                <div className="flex items-center justify-between text-[11px] font-bold uppercase text-zinc-600 dark:text-zinc-400">
                   <span>Selecionar Atleta</span>
                   <button
                     type="button"
@@ -2443,14 +2443,14 @@ export default function FutsalRefereePanel({
                       setQuickModal(null);
                       setShowRostersPanel(true);
                     }}
-                    className="text-[#00a2ff] hover:underline cursor-pointer normal-case"
+                    className="text-brand-electric dark:text-[#00a2ff] hover:underline cursor-pointer normal-case"
                   >
                     Editar elenco / camisas
                   </button>
                 </div>
 
                 {futsalData.rosters[quickModal.team].length === 0 ? (
-                  <div className="p-4 rounded-xl bg-zinc-900/60 border border-dashed border-zinc-800 text-center text-xs text-zinc-500">
+                  <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-dashed border-zinc-200 dark:border-zinc-800 text-center text-xs text-zinc-500">
                     Nenhum atleta cadastrado no elenco desta equipe ainda.
                     {quickModal.type !== "GOAL" && (
                       <button
@@ -2463,7 +2463,7 @@ export default function FutsalRefereePanel({
                             minute: modalMinute,
                           })
                         }
-                        className="mt-2 block mx-auto px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-200 font-bold cursor-pointer"
+                        className="mt-2 block mx-auto px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-bold cursor-pointer"
                       >
                         Registrar cartão sem atleta
                       </button>
@@ -2503,12 +2503,12 @@ export default function FutsalRefereePanel({
                           }}
                           className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                             disc.isExpelled
-                              ? "bg-red-500/10 border-red-500/30 text-red-300"
-                              : "bg-zinc-900 hover:bg-zinc-800 border-zinc-800 text-white"
+                              ? "bg-red-50 dark:bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300"
+                              : "bg-white dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white"
                           }`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="w-8 h-7 rounded-lg bg-zinc-950 border border-zinc-700 font-mono text-xs font-black flex items-center justify-center shrink-0">
+                            <span className="w-8 h-7 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 font-mono text-xs font-black flex items-center justify-center shrink-0">
                               {player.number ? `#${player.number}` : "—"}
                             </span>
                             <span className="text-xs font-bold truncate">

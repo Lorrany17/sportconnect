@@ -153,7 +153,7 @@ export default function FutsalMatchDetails({
               </h5>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
-                  { name: team1Name, goals: goalsA, accent: "text-[#00a2ff]" },
+                  { name: team1Name, goals: goalsA, accent: "text-brand-electric dark:text-[#00a2ff]" },
                   { name: team2Name, goals: goalsB, accent: "text-amber-600 dark:text-amber-400" },
                 ].map((col, idx) => (
                   <div
@@ -281,7 +281,7 @@ export default function FutsalMatchDetails({
 
               <div className="bg-zinc-50 dark:bg-[#18181c] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3.5 space-y-2">
                 <h5 className="text-[11px] font-black uppercase tracking-wider text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
-                  <Timer className="w-3.5 h-3.5 text-[#00a2ff]" />
+                  <Timer className="w-3.5 h-3.5 text-brand-electric dark:text-[#00a2ff]" />
                   Pedidos de Tempo
                 </h5>
                 <div className="space-y-1.5 text-xs">
@@ -323,7 +323,7 @@ export default function FutsalMatchDetails({
           {hasRosters && (
             <div className="bg-zinc-50 dark:bg-[#18181c] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3.5 space-y-2.5">
               <h5 className="text-[11px] font-black uppercase tracking-wider text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-[#00a2ff]" />
+                <Users className="w-3.5 h-3.5 text-brand-electric dark:text-[#00a2ff]" />
                 Elenco Relacionado
               </h5>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
