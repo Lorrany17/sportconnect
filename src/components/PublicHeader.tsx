@@ -90,7 +90,7 @@ export default function PublicHeader({ activePage }: PublicHeaderProps) {
   );
 
   return (
-    <header className="w-full border-b border-zinc-200 dark:border-[#27272a] bg-white/90 dark:bg-[#141416]/95 backdrop-blur-md sticky top-0 z-40 transition-colors">
+    <header className="w-full border-b border-subtle dark:border-[#27272a] bg-surface/90 dark:bg-[#141416]/95 backdrop-blur-md sticky top-0 z-40 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
         {/* Lado Esquerdo: Logotipo + Tipografia SportConnect */}
         <div className="flex items-center gap-3 shrink-0">
@@ -107,7 +107,7 @@ export default function PublicHeader({ activePage }: PublicHeaderProps) {
               className="h-9 w-auto object-contain group-hover:opacity-90 transition-opacity"
             />
             <span className="font-display font-black text-lg sm:text-xl tracking-tight text-zinc-900 dark:text-white">
-              Sport<span className="text-[#00a2ff]">Connect</span>
+              Sport<span className="text-brand-electric dark:text-[#00a2ff]">Connect</span>
             </span>
           </Link>
         </div>
@@ -123,7 +123,7 @@ export default function PublicHeader({ activePage }: PublicHeaderProps) {
                   : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-[#1a1a1a]"
               }`}
             >
-              <Sparkles className="h-4 w-4 text-[#00a2ff]" />
+              <Sparkles className="h-4 w-4 text-brand-electric dark:text-[#00a2ff]" />
               <span>Hub Central</span>
             </Link>
           )}
@@ -136,7 +136,7 @@ export default function PublicHeader({ activePage }: PublicHeaderProps) {
                 : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-[#1a1a1a]"
             }`}
           >
-            <Compass className="h-4 w-4 text-[#00a2ff]" />
+            <Compass className="h-4 w-4 text-brand-electric dark:text-[#00a2ff]" />
             <span>Explorar Torneios</span>
           </Link>
         </nav>
@@ -185,7 +185,7 @@ export default function PublicHeader({ activePage }: PublicHeaderProps) {
                   )}
                 </div>
                 <div className="hidden lg:flex flex-col text-left">
-                  <span className="text-xs font-bold text-zinc-900 dark:text-white group-hover:text-[#00a2ff] transition-colors truncate max-w-[120px] leading-tight">
+                  <span className="text-xs font-bold text-zinc-900 dark:text-white group-hover:text-brand-electric dark:group-hover:text-[#00a2ff] transition-colors truncate max-w-[120px] leading-tight">
                     {userName}
                   </span>
                   <span className="text-[10px] text-zinc-500 truncate max-w-[120px]">
@@ -219,7 +219,7 @@ export default function PublicHeader({ activePage }: PublicHeaderProps) {
                       onClick={() => setUserDropdownOpen(false)}
                       className="w-full px-3 py-2 rounded-xl text-left text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800/80 flex items-center gap-2.5 transition-all cursor-pointer"
                     >
-                      <User className="h-4 w-4 text-[#00a2ff]" />
+                      <User className="h-4 w-4 text-brand-electric dark:text-[#00a2ff]" />
                       <span>Meu Perfil</span>
                     </Link>
 
@@ -284,7 +284,7 @@ export default function PublicHeader({ activePage }: PublicHeaderProps) {
                   : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-[#1a1a1a]"
               }`}
             >
-              <Sparkles className="h-4 w-4 text-[#00a2ff]" />
+              <Sparkles className="h-4 w-4 text-brand-electric dark:text-[#00a2ff]" />
               <span>Hub Central</span>
             </Link>
           )}
@@ -298,7 +298,7 @@ export default function PublicHeader({ activePage }: PublicHeaderProps) {
                 : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-[#1a1a1a]"
             }`}
           >
-            <Compass className="h-4 w-4 text-[#00a2ff]" />
+            <Compass className="h-4 w-4 text-brand-electric dark:text-[#00a2ff]" />
             <span>Explorar Torneios</span>
           </Link>
 
@@ -309,7 +309,7 @@ export default function PublicHeader({ activePage }: PublicHeaderProps) {
                 onClick={() => setMobileMenuOpen(false)}
                 className="w-full px-4 py-2.5 rounded-xl text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800/80 flex items-center gap-2.5 transition-all"
               >
-                <User className="h-4 w-4 text-[#00a2ff]" />
+                <User className="h-4 w-4 text-brand-electric dark:text-[#00a2ff]" />
                 <span>Meu Perfil</span>
               </Link>
 

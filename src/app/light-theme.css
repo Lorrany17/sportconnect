@@ -38,14 +38,81 @@
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --bg-canvas: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-surface-elevated: #f1f5f9;
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #64748b;
+  --bg-canvas: #e9e4da;
+  --bg-surface: #f4f0e8;
+  --bg-surface-elevated: #e3ddd1;
+  --border-subtle: #d3cabb;
+  --border-strong: #b3a791;
+  --text-primary: #211c16;
+  --text-secondary: #3d352c;
+  --text-muted: #5f5548;
+}
+
+/*
+ * Atenua superfícies fixas (bg-white, bg-zinc-50, etc.) no modo claro.
+ * Boa parte das telas antigas usa cores literais do Tailwind; redirecioná-las
+ * para os tokens do tema reduz o brilho sem alterar cada componente.
+ */
+@media screen {
+  :root:not(.dark) .bg-white,
+  :root[data-theme="light"] .bg-white {
+    background-color: var(--bg-surface);
+  }
+
+  :root:not(.dark) .bg-zinc-50,
+  :root:not(.dark) .bg-zinc-100,
+  :root[data-theme="light"] .bg-zinc-50,
+  :root[data-theme="light"] .bg-zinc-100 {
+    background-color: var(--bg-surface-elevated);
+  }
+
+  :root:not(.dark) .bg-slate-50,
+  :root[data-theme="light"] .bg-slate-50 {
+    background-color: var(--bg-canvas);
+  }
+
+  :root:not(.dark) .border-zinc-200,
+  :root[data-theme="light"] .border-zinc-200 {
+    border-color: var(--border-subtle);
+  }
+
+  :root:not(.dark) .border-zinc-300,
+  :root[data-theme="light"] .border-zinc-300 {
+    border-color: var(--border-strong);
+  }
+
+  /* Hovers neutros: mantêm o feedback visível sobre a paleta suave. */
+  :root:not(.dark) .hover\:bg-white:hover,
+  :root[data-theme="light"] .hover\:bg-white:hover {
+    background-color: var(--bg-surface);
+  }
+
+  :root:not(.dark) .hover\:bg-zinc-50:hover,
+  :root:not(.dark) .hover\:bg-zinc-100:hover,
+  :root[data-theme="light"] .hover\:bg-zinc-50:hover,
+  :root[data-theme="light"] .hover\:bg-zinc-100:hover {
+    background-color: var(--bg-surface-elevated);
+  }
+
+  :root:not(.dark) .hover\:bg-zinc-200:hover,
+  :root[data-theme="light"] .hover\:bg-zinc-200:hover {
+    background-color: var(--border-subtle);
+  }
+
+  :root:not(.dark) .hover\:bg-zinc-300:hover,
+  :root[data-theme="light"] .hover\:bg-zinc-300:hover {
+    background-color: var(--border-strong);
+  }
+
+  :root:not(.dark) .hover\:border-zinc-200:hover,
+  :root[data-theme="light"] .hover\:border-zinc-200:hover {
+    border-color: var(--border-strong);
+  }
+
+  :root:not(.dark) .hover\:border-zinc-300:hover,
+  :root[data-theme="light"] .hover\:border-zinc-300:hover {
+    border-color: #8b7e69;
+  }
 }
 
 /* Controles nativos acompanham o tema ativo (evita inputs escuros no claro). */
@@ -74,8 +141,8 @@
  */
 :root:not(.dark) ::selection,
 :root[data-theme="light"] ::selection {
-  background-color: rgba(37, 99, 235, 0.2);
-  color: #0f172a;
+  background-color: rgba(37, 99, 235, 0.25);
+  color: #211c16;
 }
 
 :root:not(.dark) :focus-visible,

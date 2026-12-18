@@ -490,10 +490,10 @@ export default function DetalhesTorneioPage() {
       <button
         type="button"
         onClick={handleEditRegistration}
-        className="w-full py-2.5 px-3 rounded-xl bg-zinc-900/60 hover:bg-zinc-800/80 border border-zinc-800 hover:border-zinc-700 text-zinc-300 hover:text-white text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+        className="w-full py-2.5 px-3 rounded-xl bg-zinc-100 dark:bg-zinc-900/60 hover:bg-zinc-200 dark:hover:bg-zinc-800/80 border border-zinc-300 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
         title="Editar dados da inscrição"
       >
-        <Pencil className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+        <Pencil className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-400 shrink-0" />
         <span className="truncate">Editar Inscrição</span>
       </button>
     );
@@ -637,23 +637,23 @@ export default function DetalhesTorneioPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0f0f0f] text-white flex flex-col items-center justify-center p-6">
+      <div className="min-h-screen bg-canvas text-primary flex flex-col items-center justify-center p-6">
         <Loader2 className="h-10 w-10 text-blue-500 animate-spin mb-4" />
-        <p className="text-sm font-bold text-zinc-400">Carregando detalhes do torneio...</p>
+        <p className="text-sm font-bold text-muted">Carregando detalhes do torneio...</p>
       </div>
     );
   }
 
   if (errorMessage || !tournament) {
     return (
-      <div className="min-h-screen bg-[#0f0f0f] text-white flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 flex items-center justify-center mb-4">
+      <div className="min-h-screen bg-canvas text-primary flex flex-col items-center justify-center p-6 text-center">
+        <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/25 dark:border-red-500/20 text-red-600 dark:text-red-400 flex items-center justify-center mb-4">
           <AlertCircle className="h-8 w-8" />
         </div>
         <h1 className="text-2xl font-black font-display uppercase tracking-tight mb-2">
           Torneio Não Encontrado
         </h1>
-        <p className="text-sm text-zinc-400 max-w-md mb-6">
+        <p className="text-sm text-muted max-w-md mb-6">
           {errorMessage || "Não foi possível localizar os dados desta competição."}
         </p>
         <Link
@@ -753,7 +753,7 @@ export default function DetalhesTorneioPage() {
     if (rawStatus === "CANCELLED" || rawStatus === "CANCELADO") {
       return {
         text: "TORNEIO CANCELADO",
-        classes: "bg-red-500/20 text-red-400 border-red-500/40 shadow-lg shadow-red-500/25",
+        classes: "bg-red-600 text-white border-red-400/50 shadow-lg shadow-red-500/25",
         dotClass: "bg-red-400",
       };
     }
@@ -789,20 +789,20 @@ export default function DetalhesTorneioPage() {
   const isOpenForEnrollment = tournament.status === "OPEN" && vagasRestantes > 0;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0f0f0f] text-zinc-900 dark:text-[#e4e4e7] selection:bg-[#00a2ff]/30 selection:text-white flex flex-col justify-between">
+    <div className="min-h-screen bg-canvas dark:bg-[#0f0f0f] text-zinc-900 dark:text-[#e4e4e7] selection:bg-[#00a2ff]/30 selection:text-white flex flex-col justify-between">
       <div>
         {/* Header Global Público Padronizado */}
         <PublicHeader activePage="torneio" />
 
         {/* Sub-barra de Navegação e Status */}
         {!isGenerating && (
-          <div className="w-full border-b border-zinc-200 dark:border-[#27272a] bg-white/70 dark:bg-[#141416]/50">
+          <div className="w-full border-b border-subtle dark:border-[#27272a] bg-surface/80 dark:bg-[#141416]/50 backdrop-blur-md">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-2 min-h-14 flex flex-wrap items-center justify-between gap-3">
               <Link
                 href="/explorar"
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-[#1e1e1e] hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-[#27272a] text-xs font-bold text-zinc-700 dark:text-[#e4e4e7] hover:text-zinc-900 dark:hover:text-white transition-all cursor-pointer shadow-sm active:scale-95"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface dark:bg-[#1e1e1e] hover:bg-surface-elevated dark:hover:bg-zinc-800 border border-subtle dark:border-[#27272a] text-xs font-bold text-zinc-700 dark:text-[#e4e4e7] hover:text-zinc-900 dark:hover:text-white transition-all cursor-pointer shadow-sm active:scale-95"
               >
-                <ArrowLeft className="h-4 w-4 text-[#00a2ff]" />
+                <ArrowLeft className="h-4 w-4 text-brand-electric dark:text-[#00a2ff]" />
                 <span>Voltar às Arenas</span>
               </Link>
 
@@ -828,7 +828,7 @@ export default function DetalhesTorneioPage() {
 
                 <Link
                   href={`/torneio/${tournament.id}/chaveamento`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#00a2ff]/10 hover:bg-[#00a2ff]/20 border border-[#00a2ff]/30 text-[#00a2ff] text-xs font-bold transition-all"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#00a2ff]/10 hover:bg-[#00a2ff]/20 border border-[#00a2ff]/40 dark:border-[#00a2ff]/30 text-brand-electric dark:text-[#00a2ff] text-xs font-bold transition-all"
                 >
                   <Network className="h-3.5 w-3.5" />
                   <span>Chaveamento Oficial</span>
@@ -862,7 +862,7 @@ export default function DetalhesTorneioPage() {
           className={
             isGenerating
               ? "bg-[#09090b] text-white w-[1080px] min-w-[1080px] max-w-[1080px] min-h-[1080px] m-0 border border-zinc-800 shadow-2xl flex flex-col justify-between"
-              : "bg-slate-50 dark:bg-[#0f0f0f]"
+              : "bg-canvas dark:bg-[#0f0f0f]"
           }
         >
           {/* 1. Hero Section (Foto de Capa Grande + Nome Sobreposto) */}
@@ -890,7 +890,7 @@ export default function DetalhesTorneioPage() {
             <div
               className={`absolute inset-0 ${isGenerating
                 ? "bg-gradient-to-t from-[#09090b] via-[#09090b]/85 to-black/50"
-                : "bg-gradient-to-t from-slate-50/90 dark:from-[#0f0f0f] via-black/40 to-black/60"
+                : "bg-gradient-to-t from-[#1c1813]/95 via-[#1c1813]/55 to-black/35 dark:from-[#0f0f0f] dark:via-black/40 dark:to-black/60"
                 }`}
             />
 
@@ -986,7 +986,7 @@ export default function DetalhesTorneioPage() {
                   className={
                     isGenerating
                       ? "bg-[#121215] border-2 border-zinc-700 rounded-3xl p-6 shadow-2xl space-y-4"
-                      : "bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-4"
+                      : "bg-surface dark:bg-[#18181b] border border-subtle dark:border-zinc-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-4"
                   }
                 >
                   <h2
@@ -1012,7 +1012,7 @@ export default function DetalhesTorneioPage() {
                         className={
                           isGenerating
                             ? "text-xs text-zinc-300 font-extrabold uppercase tracking-wider block mb-1.5"
-                            : "text-[11px] text-zinc-500 font-bold uppercase block mb-1"
+                            : "text-[11px] text-zinc-600 dark:text-zinc-500 font-bold uppercase block mb-1"
                         }
                       >
                         Modalidade
@@ -1037,7 +1037,7 @@ export default function DetalhesTorneioPage() {
                         className={
                           isGenerating
                             ? "text-xs text-zinc-300 font-extrabold uppercase tracking-wider block mb-1.5"
-                            : "text-[11px] text-zinc-500 font-bold uppercase block mb-1"
+                            : "text-[11px] text-zinc-600 dark:text-zinc-500 font-bold uppercase block mb-1"
                         }
                       >
                         Formato
@@ -1058,12 +1058,12 @@ export default function DetalhesTorneioPage() {
                         className={
                           isGenerating
                             ? "text-xs text-zinc-300 font-extrabold uppercase tracking-wider block mb-1.5"
-                            : "text-[11px] text-zinc-500 font-bold uppercase block mb-1"
+                            : "text-[11px] text-zinc-600 dark:text-zinc-500 font-bold uppercase block mb-1"
                         }
                       >
                         Inscrição
                       </span>
-                      <span className={`${isGenerating ? "text-xl" : "text-sm"} font-black text-emerald-600 dark:text-emerald-400 block`}>
+                      <span className={`${isGenerating ? "text-xl" : "text-sm"} font-black text-emerald-700 dark:text-emerald-400 block`}>
                         {formatFee(tournament.entry_fee)}
                       </span>
                     </div>
@@ -1079,16 +1079,16 @@ export default function DetalhesTorneioPage() {
                         className={
                           isGenerating
                             ? "text-xs text-zinc-300 font-extrabold uppercase tracking-wider block mb-1.5"
-                            : "text-[11px] text-zinc-500 font-bold uppercase block mb-1"
+                            : "text-[11px] text-zinc-600 dark:text-zinc-500 font-bold uppercase block mb-1"
                         }
                       >
                         Capacidade
                       </span>
                       <span
-                        className={`${isGenerating ? "text-xl gap-2" : "text-sm gap-1.5"
-                          } font-black text-white flex items-center`}
+                        className={`${isGenerating ? "text-xl gap-2 text-white" : "text-sm gap-1.5 text-zinc-900 dark:text-white"
+                          } font-black flex items-center`}
                       >
-                        <Users className={isGenerating ? "h-5 w-5 text-blue-400" : "h-4 w-4 text-blue-400"} />
+                        <Users className={isGenerating ? "h-5 w-5 text-blue-400" : "h-4 w-4 text-blue-600 dark:text-blue-400"} />
                         <span>{tournament.max_teams || 16} vagas</span>
                       </span>
                     </div>
@@ -1098,20 +1098,20 @@ export default function DetalhesTorneioPage() {
                   {hasRestrictions && (
                     <div
                       className={`${isGenerating ? "pt-3.5 space-y-2.5" : "pt-3 space-y-2"
-                        } border-t border-zinc-800/80 animate-fadeIn`}
+                        } border-t border-zinc-200 dark:border-zinc-800/80 animate-fadeIn`}
                     >
                       <span
-                        className={`${isGenerating ? "text-xs text-zinc-200 gap-2" : "text-[11px] text-zinc-400 gap-1.5"
+                        className={`${isGenerating ? "text-xs text-zinc-200 gap-2" : "text-[11px] text-zinc-600 dark:text-zinc-400 gap-1.5"
                           } font-black uppercase tracking-wider flex items-center`}
                       >
-                        <Shield className={isGenerating ? "h-4 w-4 text-purple-400" : "h-3.5 w-3.5 text-purple-400"} />
+                        <Shield className={isGenerating ? "h-4 w-4 text-purple-400" : "h-3.5 w-3.5 text-purple-600 dark:text-purple-400"} />
                         <span>Restrições e Elegibilidade</span>
                       </span>
 
                       <div className={`flex flex-wrap items-center ${isGenerating ? "gap-3" : "gap-2.5"}`}>
                         {skillLevelText && (
                           <div
-                            className={`inline-flex items-center gap-2 rounded-xl bg-blue-500/15 border border-blue-400/40 text-blue-200 font-extrabold ${isGenerating ? "px-3.5 py-2 text-sm" : "px-3 py-1.5 text-xs font-bold text-blue-300"
+                            className={`inline-flex items-center gap-2 rounded-xl bg-blue-500/15 border border-blue-500/40 dark:border-blue-400/40 font-extrabold ${isGenerating ? "px-3.5 py-2 text-sm text-blue-200" : "px-3 py-1.5 text-xs font-bold text-blue-800 dark:text-blue-300"
                               }`}
                           >
                             <span
@@ -1126,12 +1126,12 @@ export default function DetalhesTorneioPage() {
                         )}
                         {ageRestrictionText && (
                           <div
-                            className={`inline-flex items-center gap-2 rounded-xl bg-purple-500/15 border border-purple-400/40 text-purple-200 font-extrabold ${isGenerating ? "px-3.5 py-2 text-sm" : "px-3 py-1.5 text-xs font-bold text-purple-300"
+                            className={`inline-flex items-center gap-2 rounded-xl bg-purple-500/15 border border-purple-500/40 dark:border-purple-400/40 font-extrabold ${isGenerating ? "px-3.5 py-2 text-sm text-purple-200" : "px-3 py-1.5 text-xs font-bold text-purple-700 dark:text-purple-300"
                               }`}
                           >
                             <Calendar
                               className={`${isGenerating ? "h-4 w-4" : "h-3.5 w-3.5"
-                                } text-purple-400 shrink-0`}
+                                } text-purple-600 dark:text-purple-400 shrink-0`}
                             />
                             <span>{ageRestrictionText}</span>
                           </div>
@@ -1139,12 +1139,12 @@ export default function DetalhesTorneioPage() {
 
                         {squadRestrictionText && (
                           <div
-                            className={`inline-flex items-center gap-2 rounded-xl bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 font-extrabold ${isGenerating ? "px-3.5 py-2 text-sm" : "px-3 py-1.5 text-xs font-bold text-cyan-300"
+                            className={`inline-flex items-center gap-2 rounded-xl bg-cyan-500/15 border border-cyan-500/40 dark:border-cyan-400/40 font-extrabold ${isGenerating ? "px-3.5 py-2 text-sm text-cyan-200" : "px-3 py-1.5 text-xs font-bold text-cyan-800 dark:text-cyan-300"
                               }`}
                           >
                             <Users
                               className={`${isGenerating ? "h-4 w-4" : "h-3.5 w-3.5"
-                                } text-cyan-400 shrink-0`}
+                                } text-cyan-700 dark:text-cyan-400 shrink-0`}
                             />
                             <span>{squadRestrictionText}</span>
                           </div>
@@ -1160,7 +1160,7 @@ export default function DetalhesTorneioPage() {
                     className={
                       isGenerating
                         ? "bg-[#121215] border-2 border-amber-500/60 rounded-3xl p-6 shadow-2xl space-y-4 relative"
-                        : "bg-[#18181b] border border-amber-500/30 rounded-2xl p-6 shadow-xl space-y-4 relative overflow-hidden"
+                        : "bg-surface dark:bg-[#18181b] border border-amber-300 dark:border-amber-500/30 rounded-2xl p-6 shadow-xl space-y-4 relative overflow-hidden"
                     }
                   >
                     {/* Efeito Glow / Gradiente sutil */}
@@ -1170,15 +1170,15 @@ export default function DetalhesTorneioPage() {
 
                     <div className="flex items-center justify-between relative z-10">
                       <h2
-                        className={`${isGenerating ? "text-lg gap-2.5" : "text-sm gap-2"
-                          } font-black uppercase tracking-wider text-amber-400 flex items-center`}
+                        className={`${isGenerating ? "text-lg gap-2.5 text-amber-400" : "text-sm gap-2 text-amber-800 dark:text-amber-400"
+                          } font-black uppercase tracking-wider flex items-center`}
                       >
-                        <Award className={isGenerating ? "h-6 w-6 text-amber-400" : "h-5 w-5 text-amber-400"} />
+                        <Award className={isGenerating ? "h-6 w-6 text-amber-400" : "h-5 w-5 text-amber-600 dark:text-amber-400"} />
                         <span>Premiação da Competição</span>
                       </h2>
                       <span
-                        className={`${isGenerating ? "text-xs px-3.5 py-1" : "text-[10px] px-2.5 py-1"
-                          } font-black uppercase tracking-wider rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200`}
+                        className={`${isGenerating ? "text-xs px-3.5 py-1 text-amber-200" : "text-[10px] px-2.5 py-1 text-amber-800 dark:text-amber-200"
+                          } font-black uppercase tracking-wider rounded-full bg-amber-500/15 dark:bg-amber-500/20 border border-amber-500/40 dark:border-amber-400/40`}
                       >
                         🏆 Pódio Oficial
                       </span>
@@ -1191,8 +1191,10 @@ export default function DetalhesTorneioPage() {
                       {/* 🥇 1º Lugar */}
                       {tournament.prize_first && tournament.prize_first.trim().length > 0 && (
                         <div
-                          className={`${isGenerating ? "rounded-2xl p-5 border-2" : "rounded-xl p-4 border overflow-hidden"
-                            } bg-gradient-to-b from-amber-500/20 via-amber-950/30 to-[#09090b] border-amber-500/50 relative group hover:border-amber-400 transition-all shadow-lg shadow-amber-500/10`}
+                          className={`${isGenerating
+                            ? "rounded-2xl p-5 border-2 bg-gradient-to-b from-amber-500/20 via-amber-950/30 to-[#09090b] border-amber-500/50"
+                            : "rounded-xl p-4 border overflow-hidden bg-gradient-to-b from-amber-500/20 via-amber-500/10 to-surface border-amber-500/50 hover:border-amber-400 dark:from-amber-500/20 dark:via-amber-950/30 dark:to-[#09090b] dark:border-amber-500/50"
+                            } relative group transition-all shadow-lg shadow-amber-500/10`}
                         >
                           <div className={`flex items-center ${isGenerating ? "gap-3 mb-2.5" : "gap-2.5 mb-2.5"}`}>
                             <span
@@ -1204,8 +1206,8 @@ export default function DetalhesTorneioPage() {
                             </span>
                             <div>
                               <span
-                                className={`${isGenerating ? "text-xs" : "text-[10px]"
-                                  } font-black uppercase tracking-wider text-amber-300 block font-display`}
+                                className={`${isGenerating ? "text-xs text-amber-300" : "text-[10px] text-amber-800 dark:text-amber-300"
+                                  } font-black uppercase tracking-wider block font-display`}
                               >
                                 1º Lugar • Campeão
                               </span>
@@ -1214,7 +1216,7 @@ export default function DetalhesTorneioPage() {
                           <p
                             className={`${isGenerating
                               ? "text-xl font-black text-white leading-tight"
-                              : "text-sm font-bold text-zinc-100 leading-snug"
+                              : "text-sm font-bold text-zinc-900 dark:text-zinc-100 leading-snug"
                               } break-words`}
                           >
                             {tournament.prize_first}
@@ -1225,8 +1227,10 @@ export default function DetalhesTorneioPage() {
                       {/* 🥈 2º Lugar */}
                       {tournament.prize_second && tournament.prize_second.trim().length > 0 && (
                         <div
-                          className={`${isGenerating ? "rounded-2xl p-5 border-2" : "rounded-xl p-4 border overflow-hidden"
-                            } bg-gradient-to-b from-slate-400/20 via-slate-900/30 to-[#09090b] border-slate-400/50 relative group hover:border-slate-300 transition-all shadow-lg shadow-slate-400/10`}
+                          className={`${isGenerating
+                            ? "rounded-2xl p-5 border-2 bg-gradient-to-b from-slate-400/20 via-slate-900/30 to-[#09090b] border-slate-400/50"
+                            : "rounded-xl p-4 border overflow-hidden bg-gradient-to-b from-slate-400/20 via-slate-400/10 to-surface border-slate-400/60 hover:border-slate-500 dark:from-slate-400/20 dark:via-slate-900/30 dark:to-[#09090b] dark:border-slate-400/50 dark:hover:border-slate-300"
+                            } relative group transition-all shadow-lg shadow-slate-400/10`}
                         >
                           <div className={`flex items-center ${isGenerating ? "gap-3 mb-2.5" : "gap-2.5 mb-2.5"}`}>
                             <span
@@ -1238,8 +1242,8 @@ export default function DetalhesTorneioPage() {
                             </span>
                             <div>
                               <span
-                                className={`${isGenerating ? "text-xs" : "text-[10px]"
-                                  } font-black uppercase tracking-wider text-slate-200 block font-display`}
+                                className={`${isGenerating ? "text-xs text-slate-200" : "text-[10px] text-slate-700 dark:text-slate-200"
+                                  } font-black uppercase tracking-wider block font-display`}
                               >
                                 2º Lugar • Vice-Campeão
                               </span>
@@ -1248,7 +1252,7 @@ export default function DetalhesTorneioPage() {
                           <p
                             className={`${isGenerating
                               ? "text-xl font-black text-white leading-tight"
-                              : "text-sm font-bold text-zinc-100 leading-snug"
+                              : "text-sm font-bold text-zinc-900 dark:text-zinc-100 leading-snug"
                               } break-words`}
                           >
                             {tournament.prize_second}
@@ -1259,8 +1263,10 @@ export default function DetalhesTorneioPage() {
                       {/* 🥉 3º Lugar */}
                       {tournament.prize_third && tournament.prize_third.trim().length > 0 && (
                         <div
-                          className={`${isGenerating ? "rounded-2xl p-5 border-2" : "rounded-xl p-4 border overflow-hidden"
-                            } bg-gradient-to-b from-amber-800/20 via-amber-950/30 to-[#09090b] border-amber-700/50 relative group hover:border-amber-600 transition-all shadow-lg shadow-amber-800/10`}
+                          className={`${isGenerating
+                            ? "rounded-2xl p-5 border-2 bg-gradient-to-b from-amber-800/20 via-amber-950/30 to-[#09090b] border-amber-700/50"
+                            : "rounded-xl p-4 border overflow-hidden bg-gradient-to-b from-orange-500/20 via-orange-500/10 to-surface border-orange-400/60 hover:border-orange-500 dark:from-amber-800/20 dark:via-amber-950/30 dark:to-[#09090b] dark:border-amber-700/50 dark:hover:border-amber-600"
+                            } relative group transition-all shadow-lg shadow-amber-800/10`}
                         >
                           <div className={`flex items-center ${isGenerating ? "gap-3 mb-2.5" : "gap-2.5 mb-2.5"}`}>
                             <span
@@ -1272,8 +1278,8 @@ export default function DetalhesTorneioPage() {
                             </span>
                             <div>
                               <span
-                                className={`${isGenerating ? "text-xs" : "text-[10px]"
-                                  } font-black uppercase tracking-wider text-amber-500 block font-display`}
+                                className={`${isGenerating ? "text-xs text-amber-500" : "text-[10px] text-orange-800 dark:text-amber-500"
+                                  } font-black uppercase tracking-wider block font-display`}
                               >
                                 3º Lugar • 3ª Posição
                               </span>
@@ -1282,7 +1288,7 @@ export default function DetalhesTorneioPage() {
                           <p
                             className={`${isGenerating
                               ? "text-xl font-black text-white leading-tight"
-                              : "text-sm font-bold text-zinc-100 leading-snug"
+                              : "text-sm font-bold text-zinc-900 dark:text-zinc-100 leading-snug"
                               } break-words`}
                           >
                             {tournament.prize_third}
@@ -1295,7 +1301,7 @@ export default function DetalhesTorneioPage() {
 
                 {/* Localização & Mapa Reativo com Google Maps Iframe (Oculta Iframe durante geração do cartaz) */}
                 {!isGenerating && (
-                  <div className="bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-4">
+                  <div className="bg-surface dark:bg-[#18181b] border border-subtle dark:border-zinc-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-4">
                     <h2 className="text-sm font-black uppercase tracking-wider text-zinc-900 dark:text-zinc-300 flex items-center gap-2">
                       <MapPin className="h-4 w-4 text-blue-500" />
                       <span>Localização do Evento</span>
@@ -1328,7 +1334,7 @@ export default function DetalhesTorneioPage() {
                                 href={externalUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#00a2ff] hover:text-blue-400 hover:underline transition-colors"
+                                className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-electric dark:text-[#00a2ff] hover:text-brand-electric-hover dark:hover:text-blue-400 hover:underline transition-colors"
                               >
                                 <MapPin className="h-3.5 w-3.5" />
                                 <span>Ver no Google Maps</span>
@@ -1347,10 +1353,10 @@ export default function DetalhesTorneioPage() {
                             rel="noopener noreferrer"
                             className="h-[150px] w-full rounded-xl border border-subtle/80 hover:border-[#00a2ff]/60 bg-surface-elevated hover:bg-surface flex flex-col items-center justify-center p-4 text-center gap-2 transition-all group shadow-sm"
                           >
-                            <div className="p-2.5 rounded-full bg-[#00a2ff]/15 border border-[#00a2ff]/30 text-[#00a2ff] group-hover:scale-110 transition-transform">
+                            <div className="p-2.5 rounded-full bg-brand-electric/15 dark:bg-[#00a2ff]/15 border border-brand-electric/30 dark:border-[#00a2ff]/30 text-brand-electric dark:text-[#00a2ff] group-hover:scale-110 transition-transform">
                               <MapPin className="h-5 w-5" />
                             </div>
-                            <span className="text-xs font-black uppercase tracking-wider text-primary group-hover:text-[#00a2ff] flex items-center gap-1.5">
+                            <span className="text-xs font-black uppercase tracking-wider text-primary group-hover:text-brand-electric dark:group-hover:text-[#00a2ff] flex items-center gap-1.5">
                               <span>Ver no Google Maps</span>
                               <ExternalLink className="h-3.5 w-3.5" />
                             </span>
@@ -1385,7 +1391,7 @@ export default function DetalhesTorneioPage() {
                     tournament.regulation_url ||
                     tournament.rulebook_url
                   ) && (
-                    <div className="bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-4">
+                    <div className="bg-surface dark:bg-[#18181b] border border-subtle dark:border-zinc-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-4">
                       <h2 className="text-sm font-black uppercase tracking-wider text-zinc-900 dark:text-zinc-300 flex items-center gap-2">
                         <ShieldAlert className="h-4 w-4 text-amber-500" />
                         <span>Regras e Regulamento Oficial</span>
@@ -1401,7 +1407,7 @@ export default function DetalhesTorneioPage() {
                       ) && (
                         <div className="space-y-3">
                           <div
-                            className={`p-4 rounded-xl bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-700 dark:text-zinc-300 whitespace-pre-line leading-relaxed transition-all ${
+                            className={`p-4 rounded-xl bg-surface-elevated dark:bg-[#121214] border border-subtle dark:border-zinc-800 text-sm text-zinc-700 dark:text-zinc-300 whitespace-pre-line leading-relaxed transition-all ${
                               !isRulebookExpanded ? "relative max-h-64 overflow-hidden" : ""
                             }`}
                           >
@@ -1412,14 +1418,14 @@ export default function DetalhesTorneioPage() {
                               ""
                             ).trim()}
                             {!isRulebookExpanded && (
-                              <div className="absolute bottom-0 left-0 w-full h-24 bg-gradient-to-t from-zinc-50 dark:from-[#121214] to-transparent pointer-events-none" />
+                              <div className="absolute bottom-0 left-0 w-full h-24 bg-gradient-to-t from-surface-elevated dark:from-[#121214] to-transparent pointer-events-none" />
                             )}
                           </div>
 
                           <button
                             type="button"
                             onClick={() => setIsRulebookExpanded(!isRulebookExpanded)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 text-xs font-bold text-[#00a2ff] hover:text-blue-500 transition-all cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-elevated dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 border border-subtle dark:border-zinc-800 text-xs font-bold text-brand-electric dark:text-[#00a2ff] hover:text-brand-electric-hover dark:hover:text-blue-500 transition-all cursor-pointer"
                           >
                             <span>{isRulebookExpanded ? "Ler menos" : "Ler mais do regulamento"}</span>
                           </button>
@@ -1432,11 +1438,11 @@ export default function DetalhesTorneioPage() {
                             href={tournament.regulation_url || tournament.rulebook_url || "#"}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-2.5 px-4 py-3 rounded-xl bg-red-600/15 hover:bg-red-600/25 border border-red-500/35 hover:border-red-500/60 text-red-300 hover:text-white text-xs sm:text-sm font-black uppercase tracking-wider transition-all shadow-md shadow-red-600/10 active:scale-95 cursor-pointer"
+                            className="inline-flex items-center gap-2.5 px-4 py-3 rounded-xl bg-red-600/15 hover:bg-red-600/25 border border-red-500/35 hover:border-red-500/60 text-red-700 dark:text-red-300 hover:text-red-900 dark:hover:text-white text-xs sm:text-sm font-black uppercase tracking-wider transition-all shadow-md shadow-red-600/10 active:scale-95 cursor-pointer"
                           >
-                            <FileText className="h-4 w-4 text-red-400 shrink-0" />
+                            <FileText className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0" />
                             <span>📄 Ler Regulamento Oficial</span>
-                            <ExternalLink className="h-3.5 w-3.5 text-red-400 shrink-0" />
+                            <ExternalLink className="h-3.5 w-3.5 text-red-600 dark:text-red-400 shrink-0" />
                           </a>
                         </div>
                       )}
@@ -1445,29 +1451,29 @@ export default function DetalhesTorneioPage() {
 
                 {/* Equipes e Atletas Inscritos */}
                 {!isGenerating && (
-                  <div className="bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-4">
+                  <div className="bg-surface dark:bg-[#18181b] border border-subtle dark:border-zinc-800 rounded-2xl p-6 shadow-sm dark:shadow-xl space-y-4">
                     <div className="flex items-center justify-between">
                       <h2 className="text-sm font-black uppercase tracking-wider text-zinc-900 dark:text-zinc-300 flex items-center gap-2">
                         <Users className="h-4 w-4 text-emerald-500" />
                         <span>Equipes e Atletas Inscritos ({tournamentTeams.length})</span>
                       </h2>
-                      <span className="text-[11px] text-zinc-500">
+                      <span className="text-[11px] text-zinc-600 dark:text-zinc-500">
                         {tournament.max_teams ? `${tournamentTeams.length}/${tournament.max_teams} vagas` : "Inscrições abertas"}
                       </span>
                     </div>
 
                     {tournamentTeams.length === 0 ? (
-                      <div className="p-6 rounded-xl bg-zinc-50 dark:bg-[#121214] border border-dashed border-zinc-200 dark:border-zinc-800 text-center space-y-1">
-                        <Users className="h-8 w-8 text-zinc-400 dark:text-zinc-600 mx-auto mb-1" />
+                      <div className="p-6 rounded-xl bg-surface-elevated dark:bg-[#121214] border border-dashed border-subtle dark:border-zinc-800 text-center space-y-1">
+                        <Users className="h-8 w-8 text-zinc-500 dark:text-zinc-600 mx-auto mb-1" />
                         <p className="text-xs font-bold text-zinc-700 dark:text-zinc-400">Nenhuma equipe confirmada ainda</p>
-                        <p className="text-[11px] text-zinc-500 dark:text-zinc-600">Seja o primeiro a inscrever sua equipe neste campeonato!</p>
+                        <p className="text-[11px] text-zinc-600 dark:text-zinc-600">Seja o primeiro a inscrever sua equipe neste campeonato!</p>
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                         {tournamentTeams.map((team, idx) => (
                           <div
                             key={team.id}
-                            className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-zinc-800/80 hover:border-blue-400 dark:hover:border-zinc-700 transition-all flex items-start gap-3"
+                            className="p-3.5 rounded-xl bg-surface-elevated dark:bg-[#121214] border border-subtle dark:border-zinc-800/80 hover:border-blue-500 dark:hover:border-zinc-700 transition-all flex items-start gap-3"
                           >
                             {team.user_id ? (
                               <Link
@@ -1511,7 +1517,7 @@ export default function DetalhesTorneioPage() {
                                   <span className="font-semibold text-zinc-700 dark:text-zinc-300">{team.players[0]}</span>
                                 )}
                                 {team.players[1] && (
-                                  <span className="text-zinc-500">• {team.players[1]}</span>
+                                  <span className="text-zinc-600 dark:text-zinc-500">• {team.players[1]}</span>
                                 )}
                               </div>
                             </div>
@@ -1526,9 +1532,9 @@ export default function DetalhesTorneioPage() {
               {/* Coluna Direita: Box de Inscrição e Ações (Oculto durante geração do cartaz) */}
               {!isGenerating && (
                 <div className="space-y-6">
-                  <div className="bg-white dark:bg-[#18181b] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-xl dark:shadow-2xl space-y-5 sticky top-24">
+                  <div className="bg-surface dark:bg-[#18181b] border border-subtle dark:border-zinc-800 rounded-2xl p-6 shadow-xl dark:shadow-2xl space-y-5 sticky top-24">
                     <div className="space-y-2">
-                      <span className="text-xs uppercase font-bold text-zinc-500">
+                      <span className="text-xs uppercase font-bold text-zinc-600 dark:text-zinc-500">
                         Taxa de Inscrição
                       </span>
                       <div className="text-3xl font-black font-display text-emerald-600 dark:text-emerald-400">
@@ -1557,7 +1563,7 @@ export default function DetalhesTorneioPage() {
 
                     {/* Alerta de Login se clicou deslogado */}
                     {loginNotice && (
-                      <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold flex items-center gap-2 animate-fadeIn">
+                      <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center gap-2 animate-fadeIn">
                         <AlertCircle className="h-4 w-4 shrink-0" />
                         <span>{loginNotice}</span>
                       </div>
@@ -1570,8 +1576,8 @@ export default function DetalhesTorneioPage() {
                           cancellationStatus === "REFUND_REQUESTED" ||
                           cancellationStatus === "REQUESTED_BY_ATHLETE") ? (
                           <div className="space-y-3">
-                            <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-300 text-xs font-bold flex items-center gap-2.5 text-left">
-                              <Clock className="h-5 w-5 text-amber-400 shrink-0 animate-pulse" />
+                            <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center gap-2.5 text-left">
+                              <Clock className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 animate-pulse" />
                               <span>Aguardando confirmação e estorno por parte do organizador.</span>
                             </div>
 
@@ -1579,9 +1585,9 @@ export default function DetalhesTorneioPage() {
                               href={`https://wa.me/${organizerPhone}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="w-full py-2.5 px-4 rounded-xl bg-zinc-900/60 hover:bg-zinc-800/80 border border-zinc-800 hover:border-zinc-700 text-zinc-300 hover:text-white text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                              className="w-full py-2.5 px-4 rounded-xl bg-surface-elevated dark:bg-zinc-900/60 hover:bg-zinc-200 dark:hover:bg-zinc-800/80 border border-subtle dark:border-zinc-800 hover:border-strong dark:hover:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
                             >
-                              <MessageCircle className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+                              <MessageCircle className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
                               <span>Falar com Organizador</span>
                             </a>
                           </div>
@@ -1589,9 +1595,9 @@ export default function DetalhesTorneioPage() {
                           <button
                             type="button"
                             disabled
-                            className="w-full py-3.5 px-5 rounded-xl bg-red-500/15 border border-red-500/35 cursor-not-allowed text-red-400 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 text-center"
+                            className="w-full py-3.5 px-5 rounded-xl bg-red-500/15 border border-red-500/35 cursor-not-allowed text-red-600 dark:text-red-400 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 text-center"
                           >
-                            <Ban className="h-4 w-4 text-red-400" />
+                            <Ban className="h-4 w-4 text-red-600 dark:text-red-400" />
                             <span>Inscrição Cancelada / Estornada</span>
                           </button>
                         ) : registrationStatus === "APPROVED" || registrationStatus === "PAID" ? (
@@ -1603,7 +1609,7 @@ export default function DetalhesTorneioPage() {
                                 tournament.status === "EM_ANDAMENTO" ||
                                 tournament.status === "LIVE"
                                 ? "bg-blue-600 border border-blue-400 text-white shadow-[0_0_15px_rgba(37,99,235,0.4)] animate-pulse"
-                                : "bg-emerald-500/15 border border-emerald-500/35 text-emerald-300"
+                                : "bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300"
                                 }`}
                             >
                               {tournament.status === "IN_PROGRESS" ||
@@ -1611,7 +1617,7 @@ export default function DetalhesTorneioPage() {
                                 tournament.status === "LIVE" ? (
                                 <Trophy className="h-4 w-4 text-amber-300" />
                               ) : (
-                                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                                <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                               )}
                               <span>
                                 {tournament.status === "IN_PROGRESS" ||
@@ -1628,18 +1634,18 @@ export default function DetalhesTorneioPage() {
                                 href={`https://wa.me/${organizerPhone}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="w-full py-2.5 px-3 rounded-xl bg-zinc-900/60 hover:bg-zinc-800/80 border border-zinc-800 hover:border-zinc-700 text-zinc-300 hover:text-white text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+                                className="w-full py-2.5 px-3 rounded-xl bg-surface-elevated dark:bg-zinc-900/60 hover:bg-zinc-200 dark:hover:bg-zinc-800/80 border border-subtle dark:border-zinc-800 hover:border-strong dark:hover:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
                                 title="Tirar dúvidas sobre o campeonato via WhatsApp"
                               >
-                                <MessageCircle className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+                                <MessageCircle className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
                                 <span className="truncate">Falar com Organizador</span>
                               </a>
                             </div>
                           </div>
                         ) : registrationStatus === "WAITING_APPROVAL" ? (
                           <div className="space-y-2.5">
-                            <div className="w-full py-3.5 px-5 rounded-xl bg-blue-500/15 border border-blue-500/35 text-blue-300 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 text-center">
-                              <Clock className="h-4 w-4 text-blue-400 animate-pulse" />
+                            <div className="w-full py-3.5 px-5 rounded-xl bg-blue-500/15 border border-blue-500/35 text-blue-800 dark:text-blue-300 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 text-center">
+                              <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400 animate-pulse" />
                               <span>Comprovante em Análise</span>
                             </div>
 
@@ -1649,10 +1655,10 @@ export default function DetalhesTorneioPage() {
                                 href={`https://wa.me/${organizerPhone}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="w-full py-2.5 px-3 rounded-xl bg-zinc-900/60 hover:bg-zinc-800/80 border border-zinc-800 hover:border-zinc-700 text-zinc-300 hover:text-white text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+                                className="w-full py-2.5 px-3 rounded-xl bg-surface-elevated dark:bg-zinc-900/60 hover:bg-zinc-200 dark:hover:bg-zinc-800/80 border border-subtle dark:border-zinc-800 hover:border-strong dark:hover:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
                                 title="Tirar dúvidas sobre o campeonato via WhatsApp"
                               >
-                                <MessageCircle className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+                                <MessageCircle className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
                                 <span className="truncate">Falar com Organizador</span>
                               </a>
                             </div>
@@ -1677,10 +1683,10 @@ export default function DetalhesTorneioPage() {
                                 href={`https://wa.me/${organizerPhone}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="w-full py-2.5 px-3 rounded-xl bg-zinc-900/60 hover:bg-zinc-800/80 border border-zinc-800 hover:border-zinc-700 text-zinc-300 hover:text-white text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+                                className="w-full py-2.5 px-3 rounded-xl bg-surface-elevated dark:bg-zinc-900/60 hover:bg-zinc-200 dark:hover:bg-zinc-800/80 border border-subtle dark:border-zinc-800 hover:border-strong dark:hover:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
                                 title="Tirar dúvidas sobre o campeonato via WhatsApp"
                               >
-                                <MessageCircle className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+                                <MessageCircle className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
                                 <span className="truncate">Falar com Organizador</span>
                               </a>
                             </div>
@@ -1688,19 +1694,19 @@ export default function DetalhesTorneioPage() {
                         ) : null
                       ) : (tournament.status === "CANCELLED" || tournament.status === "CANCELADO") ? (
                         <div className="w-full p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-center shadow-sm animate-fadeIn space-y-1">
-                          <div className="flex items-center justify-center gap-2 text-red-400 font-black text-sm uppercase tracking-wider">
-                            <Ban className="h-4 w-4 text-red-400 shrink-0" />
+                          <div className="flex items-center justify-center gap-2 text-red-700 dark:text-red-400 font-black text-sm uppercase tracking-wider">
+                            <Ban className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0" />
                             <span>Torneio Cancelado</span>
                           </div>
-                          <p className="text-[11px] text-zinc-400 font-medium">
+                          <p className="text-[11px] text-zinc-600 dark:text-zinc-400 font-medium">
                             Este evento foi cancelado pela organização.
                           </p>
                         </div>
                       ) : (tournament.status === "IN_PROGRESS" ||
                         tournament.status === "EM_ANDAMENTO" ||
                         tournament.status === "LIVE") ? (
-                        <div className="w-full py-4 px-6 rounded-xl bg-blue-600/20 border border-blue-500/40 text-blue-300 font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 text-center shadow-lg shadow-blue-600/20 animate-pulse">
-                          <Trophy className="h-4 w-4 text-amber-300" />
+                        <div className="w-full py-4 px-6 rounded-xl bg-blue-600/20 border border-blue-500/40 text-blue-800 dark:text-blue-300 font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 text-center shadow-lg shadow-blue-600/20 animate-pulse">
+                          <Trophy className="h-4 w-4 text-amber-600 dark:text-amber-300" />
                           <span>CAMPEONATO EM ANDAMENTO</span>
                         </div>
                       ) : (tournament.status === "COMPLETED" ||
@@ -1709,14 +1715,14 @@ export default function DetalhesTorneioPage() {
                         <button
                           type="button"
                           disabled
-                          className="w-full py-4 px-6 rounded-xl bg-zinc-800/90 border border-zinc-700 text-zinc-400 font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 text-center shadow-sm cursor-not-allowed opacity-85"
+                          className="w-full py-4 px-6 rounded-xl bg-surface-elevated dark:bg-zinc-800/90 border border-subtle dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 text-center shadow-sm cursor-not-allowed opacity-85"
                         >
-                          <Trophy className="h-4 w-4 text-amber-400/80" />
+                          <Trophy className="h-4 w-4 text-amber-600 dark:text-amber-400/80" />
                           <span>Torneio Finalizado</span>
                         </button>
                       ) : tournament.status === "CLOSED" ? (
-                        <div className="w-full py-4 px-6 rounded-xl bg-zinc-800/90 border border-zinc-700 text-zinc-400 font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 text-center shadow-sm">
-                          <Lock className="h-4 w-4 text-zinc-400" />
+                        <div className="w-full py-4 px-6 rounded-xl bg-surface-elevated dark:bg-zinc-800/90 border border-subtle dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 text-center shadow-sm">
+                          <Lock className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
                           <span>Inscrições Encerradas</span>
                         </div>
                       ) : (
@@ -1731,7 +1737,7 @@ export default function DetalhesTorneioPage() {
                       )}
                     </div>
 
-                    <div className="pt-4 border-t border-zinc-800/80 text-center space-y-2.5">
+                    <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800/80 text-center space-y-2.5">
                       {registrationStatus &&
                         tournament.status === "OPEN" &&
                         cancellationStatus !== "CANCELLATION_REQUESTED" &&
@@ -1742,13 +1748,13 @@ export default function DetalhesTorneioPage() {
                             <button
                               type="button"
                               onClick={handleCancelRegistration}
-                              className="text-xs text-zinc-500 hover:text-red-400 transition-colors cursor-pointer font-medium"
+                              className="text-xs text-zinc-600 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer font-medium"
                             >
                               Cancelar Minha Inscrição
                             </button>
                           </div>
                         )}
-                      <p className="text-[11px] text-zinc-500">
+                      <p className="text-[11px] text-zinc-600 dark:text-zinc-500">
                         Inscrições sujeitas à aprovação da organização.
                       </p>
                     </div>
@@ -1761,24 +1767,24 @@ export default function DetalhesTorneioPage() {
             {/* SECÇÃO DE APOIO E PATROCÍNIO */}
             {/* ========================================================= */}
             {tournament.sponsors && tournament.sponsors.length > 0 && (
-              <section className={`${isGenerating ? "mt-6 pt-5" : "mt-12 pt-8"} border-t border-[#27272a] animate-fadeIn`}>
+              <section className={`${isGenerating ? "mt-6 pt-5" : "mt-12 pt-8"} border-t border-zinc-200 dark:border-[#27272a] animate-fadeIn`}>
                 <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${isGenerating ? "mb-4" : "mb-6"}`}>
                   <div>
                     <div
-                      className={`inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 font-black uppercase tracking-wider mb-1 ${isGenerating ? "px-3 py-1 text-xs" : "px-3 py-1 text-[11px] text-amber-400"
+                      className={`inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 font-black uppercase tracking-wider mb-1 ${isGenerating ? "px-3 py-1 text-xs text-amber-300" : "px-3 py-1 text-[11px] text-amber-800 dark:text-amber-400"
                         }`}
                     >
                       <Building2 className={isGenerating ? "h-3.5 w-3.5" : "h-3 w-3"} />
                       <span>Marcas Parceiras</span>
                     </div>
                     <h2
-                      className={`${isGenerating ? "text-2xl" : "text-xl sm:text-2xl"
-                        } font-black text-white font-display tracking-tight`}
+                      className={`${isGenerating ? "text-2xl text-white" : "text-xl sm:text-2xl text-zinc-900 dark:text-white"
+                        } font-black font-display tracking-tight`}
                     >
                       Apoio e Patrocínio
                     </h2>
                   </div>
-                  <p className={`${isGenerating ? "text-xs text-zinc-300 font-semibold" : "text-xs text-zinc-500"}`}>
+                  <p className={`${isGenerating ? "text-xs text-zinc-300 font-semibold" : "text-xs text-zinc-600 dark:text-zinc-500"}`}>
                     Apoiadores oficiais que tornam esta competição possível.
                   </p>
                 </div>
@@ -1792,13 +1798,15 @@ export default function DetalhesTorneioPage() {
                   {tournament.sponsors.map((sponsor) => {
                     const CardContent = (
                       <div
-                        className={`h-full ${isGenerating ? "p-3.5 border-2 border-zinc-700" : "p-4 border border-[#27272a]"
-                          } rounded-2xl bg-[#141416] hover:border-amber-500/50 hover:bg-zinc-900/80 transition-all flex flex-col items-center justify-center text-center gap-2 group shadow-sm`}
+                        className={`h-full ${isGenerating
+                          ? "p-3.5 border-2 border-zinc-700 bg-[#141416]"
+                          : "p-4 border border-zinc-200 dark:border-[#27272a] bg-surface dark:bg-[#141416] hover:border-amber-500/60 dark:hover:border-amber-500/50 hover:bg-surface-elevated dark:hover:bg-zinc-900/80"
+                          } rounded-2xl transition-all flex flex-col items-center justify-center text-center gap-2 group shadow-sm`}
                       >
                         {sponsor.logo_url ? (
                           <div
-                            className={`w-full ${isGenerating ? "h-16" : "h-16 sm:h-20"
-                              } flex items-center justify-center p-2 rounded-xl bg-zinc-900/60 border border-zinc-800/80 group-hover:scale-105 transition-transform`}
+                            className={`w-full ${isGenerating ? "h-16 bg-zinc-900/60 border border-zinc-800/80" : "h-16 sm:h-20 bg-surface-elevated dark:bg-zinc-900/60 border border-subtle dark:border-zinc-800/80"
+                              } flex items-center justify-center p-2 rounded-xl group-hover:scale-105 transition-transform`}
                           >
                             <img
                               src={sponsor.logo_url}
@@ -1809,19 +1817,19 @@ export default function DetalhesTorneioPage() {
                         ) : (
                           <div
                             className={`${isGenerating ? "w-12 h-12 text-base" : "w-12 h-12 text-base"
-                              } rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 font-black group-hover:scale-105 transition-transform`}
+                              } rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-800 dark:text-amber-400 font-black group-hover:scale-105 transition-transform`}
                           >
                             {sponsor.name.slice(0, 2).toUpperCase()}
                           </div>
                         )}
                         <span
-                          className={`${isGenerating ? "text-sm font-extrabold text-white" : "text-xs font-bold text-zinc-200"
-                            } group-hover:text-amber-300 transition-colors line-clamp-1`}
+                          className={`${isGenerating ? "text-sm font-extrabold text-white group-hover:text-amber-300" : "text-xs font-bold text-zinc-800 dark:text-zinc-200 group-hover:text-amber-800 dark:group-hover:text-amber-300"
+                            } transition-colors line-clamp-1`}
                         >
                           {sponsor.name}
                         </span>
                         {sponsor.link && !isGenerating && (
-                          <span className="text-[10px] text-zinc-500 group-hover:text-zinc-400 flex items-center gap-1">
+                          <span className="text-[10px] text-zinc-600 dark:text-zinc-500 group-hover:text-zinc-900 dark:group-hover:text-zinc-400 flex items-center gap-1">
                             <span>Acessar</span>
                             <ExternalLink className="h-2.5 w-2.5" />
                           </span>
@@ -1892,7 +1900,7 @@ export default function DetalhesTorneioPage() {
       )}
 
       {/* Footer */}
-      <footer className="border-t border-[#27272a] py-6 text-center text-xs text-zinc-500 bg-[#141416]/50">
+      <footer className="border-t border-zinc-200 dark:border-[#27272a] py-6 text-center text-xs text-zinc-600 dark:text-zinc-500 bg-surface/70 dark:bg-[#141416]/50">
         <div>SportConnect • Portal de Competições Esportivas</div>
       </footer>
 
@@ -1926,19 +1934,19 @@ export default function DetalhesTorneioPage() {
       {/* Modal de Aviso: Cancelamento Pós-Pagamento */}
       {showPaidCancelModal && tournament && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-fadeIn">
-          <div className="bg-[#141416] border border-red-500/40 rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl relative space-y-5 animate-scaleUp">
+          <div className="bg-surface dark:bg-[#141416] border border-red-400/50 dark:border-red-500/40 rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl relative space-y-5 animate-scaleUp">
             <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-red-600 via-amber-500 to-red-500 rounded-t-3xl" />
 
             <div className="flex items-start justify-between">
               <div className="flex items-start gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-red-500/15 border border-red-500/30 text-red-400 flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-2xl bg-red-500/15 border border-red-500/30 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
                   <AlertTriangle className="h-6 w-6" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-lg font-black font-display text-white">
+                  <h3 className="text-lg font-black font-display text-zinc-900 dark:text-white">
                     Aviso de Cancelamento
                   </h3>
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400">
                     {tournament.name}
                   </p>
                 </div>
@@ -1946,17 +1954,17 @@ export default function DetalhesTorneioPage() {
               <button
                 type="button"
                 onClick={() => setShowPaidCancelModal(false)}
-                className="text-zinc-400 hover:text-white p-1 rounded-lg transition-colors cursor-pointer"
+                className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white p-1 rounded-lg transition-colors cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="p-4 rounded-2xl bg-red-950/30 border border-red-900/40 text-xs text-zinc-200 leading-relaxed space-y-2.5">
-              <p className="font-semibold text-red-300">
+            <div className="p-4 rounded-2xl bg-red-500/10 dark:bg-red-950/30 border border-red-500/30 dark:border-red-900/40 text-xs text-zinc-700 dark:text-zinc-200 leading-relaxed space-y-2.5">
+              <p className="font-semibold text-red-700 dark:text-red-300">
                 O seu pagamento já foi processado e transferido para o organizador.
               </p>
-              <p className="text-zinc-300">
+              <p className="text-zinc-700 dark:text-zinc-300">
                 Ao cancelar, a sua vaga será perdida. O reembolso deve ser negociado diretamente com a organização do evento.
               </p>
             </div>
@@ -1965,7 +1973,7 @@ export default function DetalhesTorneioPage() {
               <button
                 type="button"
                 onClick={() => setShowPaidCancelModal(false)}
-                className="py-2.5 px-4 rounded-xl border border-zinc-700 hover:border-zinc-500 bg-zinc-800/80 text-xs font-bold text-zinc-300 hover:text-white transition-all cursor-pointer"
+                className="py-2.5 px-4 rounded-xl border border-zinc-300 dark:border-zinc-700 hover:border-zinc-400 dark:hover:border-zinc-500 bg-zinc-100 dark:bg-zinc-800/80 text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-all cursor-pointer"
               >
                 Voltar / Manter Vaga
               </button>
