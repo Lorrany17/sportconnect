@@ -36,14 +36,14 @@
 
 :root {
   color-scheme: light dark;
-  --bg-canvas: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-surface-elevated: #f1f5f9;
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #64748b;
+  --bg-canvas: #e9e4da;
+  --bg-surface: #f4f0e8;
+  --bg-surface-elevated: #e3ddd1;
+  --border-subtle: #d3cabb;
+  --border-strong: #b3a791;
+  --text-primary: #211c16;
+  --text-secondary: #3d352c;
+  --text-muted: #5f5548;
 }
 
 .dark {
