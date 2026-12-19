@@ -1111,7 +1111,9 @@ export default function DetalhesTorneioPage() {
                       <div className={`flex flex-wrap items-center ${isGenerating ? "gap-3" : "gap-2.5"}`}>
                         {skillLevelText && (
                           <div
-                            className={`inline-flex items-center gap-2 rounded-xl bg-blue-500/15 border border-blue-500/40 dark:border-blue-400/40 font-extrabold ${isGenerating ? "px-3.5 py-2 text-sm text-blue-200" : "px-3 py-1.5 text-xs font-bold text-blue-800 dark:text-blue-300"
+                            className={`inline-flex items-center gap-2 rounded-xl border font-extrabold ${isGenerating
+                              ? "px-3.5 py-2 text-sm bg-blue-500/15 border-blue-400/40 text-blue-200"
+                              : "px-3 py-1.5 text-xs font-bold bg-surface-elevated dark:bg-blue-500/15 border-subtle dark:border-blue-400/40 text-primary dark:text-blue-300"
                               }`}
                           >
                             <span
@@ -1126,12 +1128,16 @@ export default function DetalhesTorneioPage() {
                         )}
                         {ageRestrictionText && (
                           <div
-                            className={`inline-flex items-center gap-2 rounded-xl bg-purple-500/15 border border-purple-500/40 dark:border-purple-400/40 font-extrabold ${isGenerating ? "px-3.5 py-2 text-sm text-purple-200" : "px-3 py-1.5 text-xs font-bold text-purple-700 dark:text-purple-300"
+                            className={`inline-flex items-center gap-2 rounded-xl border font-extrabold ${isGenerating
+                              ? "px-3.5 py-2 text-sm bg-purple-500/15 border-purple-400/40 text-purple-200"
+                              : "px-3 py-1.5 text-xs font-bold bg-surface-elevated dark:bg-purple-500/15 border-subtle dark:border-purple-400/40 text-primary dark:text-purple-300"
                               }`}
                           >
                             <Calendar
-                              className={`${isGenerating ? "h-4 w-4" : "h-3.5 w-3.5"
-                                } text-purple-600 dark:text-purple-400 shrink-0`}
+                              className={`${isGenerating
+                                ? "h-4 w-4 text-purple-400"
+                                : "h-3.5 w-3.5 text-purple-700 dark:text-purple-400"
+                                } shrink-0`}
                             />
                             <span>{ageRestrictionText}</span>
                           </div>
@@ -1139,12 +1145,16 @@ export default function DetalhesTorneioPage() {
 
                         {squadRestrictionText && (
                           <div
-                            className={`inline-flex items-center gap-2 rounded-xl bg-cyan-500/15 border border-cyan-500/40 dark:border-cyan-400/40 font-extrabold ${isGenerating ? "px-3.5 py-2 text-sm text-cyan-200" : "px-3 py-1.5 text-xs font-bold text-cyan-800 dark:text-cyan-300"
+                            className={`inline-flex items-center gap-2 rounded-xl border font-extrabold ${isGenerating
+                              ? "px-3.5 py-2 text-sm bg-cyan-500/15 border-cyan-400/40 text-cyan-200"
+                              : "px-3 py-1.5 text-xs font-bold bg-surface-elevated dark:bg-cyan-500/15 border-subtle dark:border-cyan-400/40 text-primary dark:text-cyan-300"
                               }`}
                           >
                             <Users
-                              className={`${isGenerating ? "h-4 w-4" : "h-3.5 w-3.5"
-                                } text-cyan-700 dark:text-cyan-400 shrink-0`}
+                              className={`${isGenerating
+                                ? "h-4 w-4 text-cyan-400"
+                                : "h-3.5 w-3.5 text-cyan-700 dark:text-cyan-400"
+                                } shrink-0`}
                             />
                             <span>{squadRestrictionText}</span>
                           </div>
@@ -1438,11 +1448,11 @@ export default function DetalhesTorneioPage() {
                             href={tournament.regulation_url || tournament.rulebook_url || "#"}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-2.5 px-4 py-3 rounded-xl bg-red-600/15 hover:bg-red-600/25 border border-red-500/35 hover:border-red-500/60 text-red-700 dark:text-red-300 hover:text-red-900 dark:hover:text-white text-xs sm:text-sm font-black uppercase tracking-wider transition-all shadow-md shadow-red-600/10 active:scale-95 cursor-pointer"
+                            className="inline-flex items-center gap-2.5 px-4 py-3 rounded-xl bg-red-600/10 hover:bg-red-600/20 dark:bg-red-600/15 dark:hover:bg-red-600/25 border border-red-600/30 hover:border-red-600/50 dark:border-red-500/35 dark:hover:border-red-500/60 text-red-800 hover:text-red-900 dark:text-red-300 dark:hover:text-white text-xs sm:text-sm font-black uppercase tracking-wider transition-all shadow-sm dark:shadow-md dark:shadow-red-600/10 active:scale-95 cursor-pointer"
                           >
-                            <FileText className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0" />
+                            <FileText className="h-4 w-4 text-red-700 dark:text-red-400 shrink-0" />
                             <span>📄 Ler Regulamento Oficial</span>
-                            <ExternalLink className="h-3.5 w-3.5 text-red-600 dark:text-red-400 shrink-0" />
+                            <ExternalLink className="h-3.5 w-3.5 text-red-700 dark:text-red-400 shrink-0" />
                           </a>
                         </div>
                       )}
@@ -1705,7 +1715,7 @@ export default function DetalhesTorneioPage() {
                       ) : (tournament.status === "IN_PROGRESS" ||
                         tournament.status === "EM_ANDAMENTO" ||
                         tournament.status === "LIVE") ? (
-                        <div className="w-full py-4 px-6 rounded-xl bg-blue-600/20 border border-blue-500/40 text-blue-800 dark:text-blue-300 font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 text-center shadow-lg shadow-blue-600/20 animate-pulse">
+                        <div className="w-full py-4 px-6 rounded-xl bg-surface-elevated dark:bg-blue-600/20 border border-subtle dark:border-blue-500/40 text-blue-800 dark:text-blue-300 font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 text-center shadow-sm dark:shadow-lg dark:shadow-blue-600/20 animate-pulse">
                           <Trophy className="h-4 w-4 text-amber-600 dark:text-amber-300" />
                           <span>CAMPEONATO EM ANDAMENTO</span>
                         </div>
